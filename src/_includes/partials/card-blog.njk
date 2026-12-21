@@ -5,6 +5,7 @@
       <img
         src="{{ item.data.image }}"
         alt="{{ item.data.imageAlt | default('') }}"
+        eleventy:widths="480"
         loading="lazy"
         decoding="async"
       />
