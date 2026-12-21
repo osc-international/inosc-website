@@ -121,11 +121,6 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-m);
-  padding: var(--space-l);
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: var(--border-radius-large);
-  backdrop-filter: blur(3px);
   text-align: center;
 }
 
@@ -465,7 +460,6 @@
 
   .hero__panel {
     max-inline-size: 26rem;
-    padding: var(--space-m-l);
   }
 
   .home-intro {
