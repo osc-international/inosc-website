@@ -279,7 +279,7 @@
   padding: 0.12rem 0.55rem;
   color: var(--color-text-accent);
   background: var(--color-bg-accent);
-  border-radius: 999px;
+  border-radius: var(--border-radius-small);
   font-size: var(--size-step-min-2);
   font-weight: 700;
 }
