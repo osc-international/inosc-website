@@ -17,7 +17,7 @@ jobs:
       pages: read
     outputs:
       publish: ${{ steps.target.outputs.publish }}
-      preview_url: ${{ steps.target.outputs.preview_url }}
+      pages_base_url: ${{ steps.target.outputs.pages_base_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -43,19 +43,19 @@ jobs:
           SAME_REPO: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
           BASE_URL: ${{ steps.pages.outputs.base_url }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          PAGES_BASE_URL: ${{ steps.pages.outputs.host }}${{ steps.pages.outputs.base_path }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           base_url="${BASE_URL%/}"
           base_path="${BASE_PATH%/}"
+          echo "pages_base_url=${PAGES_BASE_URL}" >> "$GITHUB_OUTPUT"
           if [ "$SAME_REPO" = "true" ]; then
             echo "url=${base_url}/pr-preview/pr-${PR_NUMBER}" >> "$GITHUB_OUTPUT"
             echo "path_prefix=${base_path}/pr-preview/pr-${PR_NUMBER}/" >> "$GITHUB_OUTPUT"
-            echo "preview_url=${base_url}/pr-preview/pr-${PR_NUMBER}/" >> "$GITHUB_OUTPUT"
             echo "publish=true" >> "$GITHUB_OUTPUT"
           else
             echo "url=${base_url}" >> "$GITHUB_OUTPUT"
             echo "path_prefix=${base_path}/" >> "$GITHUB_OUTPUT"
-            echo "preview_url=" >> "$GITHUB_OUTPUT"
             echo "publish=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -94,32 +94,14 @@ jobs:
       group: gh-pages-publish
       cancel-in-progress: false
     steps:
-      # Run only trusted scripts from the base commit. The PR artifact is data,
-      # never executed by this job.
-      - name: Check out trusted publishing scripts
+      # The PR artifact is deployed as data from a trusted checkout of the base
+      # commit; no code from the pull request runs in this job.
+      - name: Check out trusted base commit
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.sha }}
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Check publishing script availability
-        id: publish_script
-        run: |
-          if [ -f scripts/publish-pages.ts ]; then
-            echo "script=scripts/publish-pages.ts" >> "$GITHUB_OUTPUT"
-          elif [ -f scripts/publish-pages.mjs ]; then
-            echo "script=scripts/publish-pages.mjs" >> "$GITHUB_OUTPUT"
-          else
-            echo "script=" >> "$GITHUB_OUTPUT"
-            echo "::notice::Preview publishing is not on the base branch yet; skipping this preview."
-          fi
-
       - name: Download preview artifact
-        if: steps.publish_script.outputs.script != ''
         uses: actions/download-artifact@v8
         with:
           name: pr-preview-${{ github.event.pull_request.number }}
@@ -127,7 +109,6 @@ jobs:
 
       - name: Check PR is still open at this commit
         id: verify
-        if: steps.publish_script.outputs.script != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -143,41 +124,18 @@ jobs:
 
       - name: Publish preview
         if: steps.verify.outputs.current == 'true'
-        env:
-          REVISION: ${{ github.event.pull_request.head.sha }}
-        run: node "${{ steps.publish_script.outputs.script }}" preview --pr "${{ github.event.pull_request.number }}" --source dist
-
-      - name: Update preview comment
-        if: steps.verify.outputs.current == 'true'
-        uses: actions/github-script@v9
-        env:
-          PREVIEW_URL: ${{ needs.build.outputs.preview_url }}
-          BUILT_SHA: ${{ github.event.pull_request.head.sha }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
-          script: |
-            const marker = '<!-- inosc-pr-preview -->';
-            const sha = process.env.BUILT_SHA.slice(0, 7);
-            const body = [
-              marker,
-              `**Preview:** ${process.env.PREVIEW_URL}`,
-              '',
-              `Built from \`${sha}\` ([workflow run](${process.env.RUN_URL})). GitHub Pages may take a minute to publish it.`
-            ].join('\n');
-            const {owner, repo} = context.repo;
-            const issue_number = context.payload.pull_request.number;
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner,
-              repo,
-              issue_number,
-              per_page: 100
-            });
-            const existing = comments.find(comment => comment.user?.type === 'Bot' && comment.body?.includes(marker));
-            if (existing) {
-              await github.rest.issues.updateComment({owner, repo, comment_id: existing.id, body});
-            } else {
-              await github.rest.issues.createComment({owner, repo, issue_number, body});
-            }
+          source-dir: dist
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
+          pages-base-url: ${{ needs.build.outputs.pages_base_url }}
+          action: deploy
+          comment: true
+          qr-code: false
+          wait-for-pages-deployment: false
+          deploy-commit-message: "Deploy PR #${{ github.event.pull_request.number }} preview"
+          remove-commit-message: "Remove PR #${{ github.event.pull_request.number }} preview"
 
   cleanup-preview:
     if: >-
@@ -192,50 +150,17 @@ jobs:
       group: gh-pages-publish
       cancel-in-progress: false
     steps:
-      - name: Check out trusted publishing scripts
+      - name: Check out trusted base commit
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.sha }}
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Check publishing script availability
-        id: publish_script
-        run: |
-          if [ -f scripts/publish-pages.ts ]; then
-            echo "script=scripts/publish-pages.ts" >> "$GITHUB_OUTPUT"
-          elif [ -f scripts/publish-pages.mjs ]; then
-            echo "script=scripts/publish-pages.mjs" >> "$GITHUB_OUTPUT"
-          else
-            echo "script=" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Remove preview
-        if: steps.publish_script.outputs.script != ''
-        run: node "${{ steps.publish_script.outputs.script }}" remove-preview --pr "${{ github.event.pull_request.number }}"
-
-      - name: Update preview comment
-        if: steps.publish_script.outputs.script != ''
-        uses: actions/github-script@v9
+        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
-          script: |
-            const marker = '<!-- inosc-pr-preview -->';
-            const body = [
-              marker,
-              'Preview removed after this pull request was closed.'
-            ].join('\n');
-            const {owner, repo} = context.repo;
-            const issue_number = context.payload.pull_request.number;
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner,
-              repo,
-              issue_number,
-              per_page: 100
-            });
-            const existing = comments.find(comment => comment.user?.type === 'Bot' && comment.body?.includes(marker));
-            if (existing) {
-              await github.rest.issues.updateComment({owner, repo, comment_id: existing.id, body});
-            }
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
+          action: remove
+          comment: true
+          qr-code: false
+          remove-commit-message: "Remove PR #${{ github.event.pull_request.number }} preview"

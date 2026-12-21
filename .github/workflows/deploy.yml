@@ -107,4 +107,4 @@ jobs:
         env:
           PAGES_CNAME: ${{ steps.pages.outputs.cname }}
           REVISION: ${{ github.sha }}
-        run: node scripts/publish-pages.ts production --source dist
+        run: node scripts/publish-pages.ts --source dist
