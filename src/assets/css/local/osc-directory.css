@@ -73,15 +73,25 @@
 
 .osc-region__body {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: var(--space-m);
-  align-items: start;
   padding: var(--space-m);
   border-block-start: 1px solid var(--color-bg-accent-2);
 }
 
+.osc-group {
+  display: grid;
+  gap: var(--space-xs);
+  padding-block-start: var(--space-m);
+  border-block-start: 1px solid var(--color-bg-accent-2);
+}
+
+.osc-group:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
 .osc-group__title {
-  margin: 0 0 var(--space-xs);
+  margin: 0;
   color: var(--color-text);
   font-size: var(--size-step-0);
   line-height: 1.25;
@@ -89,6 +99,7 @@
 
 .osc-list {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
   gap: var(--space-xs);
   margin: 0;
   padding: 0;
