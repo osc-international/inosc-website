@@ -18,7 +18,7 @@ Static Eleventy 3 site for INOSC. No backend, database, or test suite. `README.m
 - Edit styles in `src/assets/css/` and scripts in `src/assets/scripts/`. `bundle/` entries are inlined/bundled by the `<head>` templates; `components/` entries are emitted standalone. A new local CSS file also has to be included in `src/_includes/head/css-inline.njk` to reach a page.
 - Design tokens in `src/_data/designTokens/*.json` feed `tailwind.config.js`; semantic colours live in `src/assets/css/global/base/variables.css`.
 - `npm run build` starts with `clean`, deleting `dist/`, `src/_includes/css/`, and `src/_includes/scripts/`. `ELEVENTY_ENV=production` also enables HTML minification.
-- `URL` drives canonical/feed/sitemap URLs (defaults to `http://localhost:8080`). `PATH_PREFIX` is applied after the build by `scripts/prefix-preview-urls.mjs` to rewrite root-relative URLs for GitHub Pages project-site builds; without it the script is a no-op.
+- `URL` drives canonical/feed/sitemap URLs (defaults to `http://localhost:8080`). `PATH_PREFIX` is applied after the build by `scripts/prefix-preview-urls.mjs` to rewrite root-relative URLs (including redirect targets) for GitHub Pages project-site and PR-preview subpaths; without `PATH_PREFIX` the script is a no-op. `check-site.mjs` reads the same `PATH_PREFIX`, so pass it to `npm run check` too when checking a prefixed build. `PREVIEW=true` marks a build as a PR preview (`noindex,nofollow`).
 
 ## Content and routing
 
@@ -34,5 +34,5 @@ Static Eleventy 3 site for INOSC. No backend, database, or test suite. `README.m
 
 - `npm run check` fails if any `<a href>` points back to `osc-international.com` (the retired WordPress site), if a local link/asset is missing, or if required generated files/sitemap targets are missing. Use relative links for internal pages.
 - `import:wordpress` overwrites existing files in `src/content/news/` and downloads/recompresses images. Page drafts go to gitignored `scripts/page-drafts/` and do not overwrite `src/pages/`. Only run it deliberately; post-specific fixes live in `POST_PROCESSING` in that script.
-- GitHub Actions deploy (`deploy.yml`) runs on pushes to `main` and publishes `dist/` to Pages. CI (`ci.yml`) runs `npm ci`, `npm run build`, and `npm run check` on pull requests. Both use npm; do not reintroduce Yarn/Corepack commands.
+- GitHub Pages publishes from the root of the `gh-pages` branch. `.github/workflows/deploy.yml` runs on pushes to `main` and replaces the branch root with `dist/` while preserving `pr-preview/`; `.github/workflows/ci.yml` builds/checks PRs and publishes same-repo PR builds to `pr-preview/pr-<number>/`, removing them when the PR closes. Both workflows publish through `scripts/publish-pages.mjs` and share the `gh-pages-publish` concurrency group. Fork PRs get build/check only. Do not edit `gh-pages` by hand (each publish is a fresh single-commit snapshot). Both workflows use npm; do not reintroduce Yarn/Corepack commands.
 - Generated `pa11y.json` lives only in test builds and is produced by `src/common/pa11y.njk`; customize tested paths or ignores via `meta.tests.pa11y` in `src/_data/meta.js`.

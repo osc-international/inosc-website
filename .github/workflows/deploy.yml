@@ -7,16 +7,13 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: github-pages
-  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -49,18 +46,62 @@ jobs:
         env:
           PATH_PREFIX: ${{ steps.pages.outputs.base_path }}/
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
+      - name: Upload production artifact
+        uses: actions/upload-artifact@v7
         with:
+          name: production-site
           path: dist
+          retention-days: 1
+          if-no-files-found: error
 
-  deploy:
+  publish:
     needs: build
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: write
+      pages: read
+    concurrency:
+      group: gh-pages-publish
+      cancel-in-progress: false
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Check this is still the latest main commit
+        id: current
+        run: |
+          remote="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          if [ "$remote" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping deployment; main has moved past ${GITHUB_SHA:0:7}."
+          fi
+
+      - name: Download production artifact
+        if: steps.current.outputs.current == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: production-site
+          path: dist
+
+      - name: Read Pages custom domain
+        id: pages
+        if: steps.current.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cname="$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '.cname // ""')"
+          echo "cname=${cname}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish production site
+        if: steps.current.outputs.current == 'true'
+        env:
+          PAGES_CNAME: ${{ steps.pages.outputs.cname }}
+          REVISION: ${{ github.sha }}
+        run: node scripts/publish-pages.mjs production --source dist
