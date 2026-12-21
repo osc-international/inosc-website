@@ -186,6 +186,7 @@ const initOscMap = (root: HTMLElement): void => {
   let pinnedKey: string | null = null;
   let hoverGuard: HoverGuard | null = null;
   let tooltipTarget: Element | null = null;
+  let pinnedTooltipId: string | null = null;
   let renderedExpandedKey: string | null = null;
   let activeFanAnimations: Animation[] = [];
   let collapseToken = 0;
@@ -644,13 +645,24 @@ const initOscMap = (root: HTMLElement): void => {
 
   /* ---------- Tooltip ---------- */
 
-  const hideTooltip = (targetEl?: Element): void => {
+  const hideTooltip = (targetEl?: Element, force = false): void => {
     if (targetEl && tooltipTarget !== targetEl) return;
+
+    // Leaving or blurring the selected marker should not dismiss its pinned
+    // tooltip while the detail card remains open.
+    if (
+      !force &&
+      targetEl &&
+      pinnedTooltipId &&
+      targetEl === markerById.get(pinnedTooltipId)?.el
+    ) {
+      return;
+    }
 
     tooltipTarget = null;
     tooltip.hidden = true;
     tooltip.replaceChildren();
-    tooltip.classList.remove('is-below');
+    tooltip.classList.remove('is-below', 'is-pinned');
   };
 
   const positionTooltip = (targetEl: Element): void => {
@@ -679,13 +691,37 @@ const initOscMap = (root: HTMLElement): void => {
     ).toFixed(1)}px`;
   };
 
-  const showTooltip = (targetEl: Element, fill: () => void): void => {
+  const showTooltip = (targetEl: Element, fill: () => void, pinned = false): void => {
     tooltipTarget = targetEl;
     tooltip.replaceChildren();
     fill();
     tooltip.hidden = false;
     tooltip.classList.remove('is-below');
+    tooltip.classList.toggle('is-pinned', pinned);
     positionTooltip(targetEl);
+  };
+
+  const restorePinnedTooltip = (): void => {
+    if (!pinnedTooltipId || card.hidden) return;
+
+    const marker = markerById.get(pinnedTooltipId);
+    if (!marker || marker.el.hidden) {
+      hideTooltip(undefined, true);
+      return;
+    }
+
+    showTooltip(marker.el, () => fillMarkerTooltip(marker), true);
+  };
+
+  const positionPinnedTooltip = (): void => {
+    if (!pinnedTooltipId || card.hidden) return;
+
+    const marker = markerById.get(pinnedTooltipId);
+    if (!marker || marker.el.hidden) return;
+
+    if (tooltipTarget === marker.el && !tooltip.hidden) {
+      positionTooltip(marker.el);
+    }
   };
 
   const fillMarkerTooltip = (marker: MapMarker): void => {
@@ -889,7 +925,7 @@ const initOscMap = (root: HTMLElement): void => {
     const placedClusters = layoutCountryClusters(groups);
 
     cancelFanAnimations();
-    hideTooltip();
+    hideTooltip(undefined, true);
     clustersLayer!.replaceChildren();
     currentClusters = [];
 
@@ -1038,6 +1074,7 @@ const initOscMap = (root: HTMLElement): void => {
       button.addEventListener('pointerleave', event => {
         if (event.pointerType === 'touch') return;
         hideTooltip(button);
+        if (!tooltipTarget) restorePinnedTooltip();
       });
 
       currentClusters.push({el: button, ids: group.map(marker => marker.id), group});
@@ -1148,6 +1185,8 @@ const initOscMap = (root: HTMLElement): void => {
     markersLayer!.hidden = false;
     clustersLayer!.hidden = currentClusters.length === 0 && !expandedCluster;
 
+    restorePinnedTooltip();
+
     if (!focusIds) return;
 
     const centerX = ((canvasW / 2 - view.tx) / view.k / planeW) * 100;
@@ -1205,6 +1244,7 @@ const initOscMap = (root: HTMLElement): void => {
     view.ty += dy;
     clampView();
     applyTransform();
+    positionPinnedTooltip();
   };
 
   const resetView = (): void => {
@@ -1243,6 +1283,8 @@ const initOscMap = (root: HTMLElement): void => {
   const clearDetails = (): void => {
     selectedId = null;
     closeFocusId = null;
+    pinnedTooltipId = null;
+    hideTooltip(undefined, true);
     card.hidden = true;
     hint.hidden = false;
     cardNote.hidden = false;
@@ -1267,10 +1309,10 @@ const initOscMap = (root: HTMLElement): void => {
   };
 
   const openCard = (marker: MapMarker): void => {
-    hideTooltip();
     removeCardLink();
     selectedId = marker.id;
     closeFocusId = marker.id;
+    pinnedTooltipId = marker.id;
 
     markers.forEach(item => {
       item.el.setAttribute('aria-expanded', String(item.id === marker.id));
@@ -1291,6 +1333,8 @@ const initOscMap = (root: HTMLElement): void => {
       cardNote.textContent = 'External website not listed.';
       removeCardLink();
     }
+
+    showTooltip(marker.el, () => fillMarkerTooltip(marker), true);
   };
 
   markers.forEach(marker => {
@@ -1303,11 +1347,13 @@ const initOscMap = (root: HTMLElement): void => {
     });
     marker.el.addEventListener('pointerenter', event => {
       if (event.pointerType === 'touch') return;
-      showTooltip(marker.el, () => fillMarkerTooltip(marker));
+      const isPinned = pinnedTooltipId === marker.id && !card.hidden;
+      showTooltip(marker.el, () => fillMarkerTooltip(marker), isPinned);
     });
     marker.el.addEventListener('pointerleave', event => {
       if (event.pointerType === 'touch') return;
       hideTooltip(marker.el);
+      if (!tooltipTarget) restorePinnedTooltip();
     });
   });
 
@@ -1325,7 +1371,10 @@ const initOscMap = (root: HTMLElement): void => {
     }
 
     const marker = markerById.get(target.dataset.id ?? '');
-    if (marker) showTooltip(target, () => fillMarkerTooltip(marker));
+    if (marker) {
+      const isPinned = pinnedTooltipId === marker.id && !card.hidden;
+      showTooltip(target, () => fillMarkerTooltip(marker), isPinned);
+    }
   });
 
   root.addEventListener('focusout', event => {
@@ -1333,7 +1382,10 @@ const initOscMap = (root: HTMLElement): void => {
       event,
       '[data-osc-map-marker], [data-osc-map-cluster]'
     );
-    if (target) hideTooltip(target);
+    if (target) {
+      hideTooltip(target);
+      if (!tooltipTarget) restorePinnedTooltip();
+    }
   });
 
   cardClose.addEventListener('click', () => closeCard({restoreFocus: true}));
@@ -1457,7 +1509,8 @@ const initOscMap = (root: HTMLElement): void => {
     if (closestFromEvent(event, 'button, a')) return;
 
     collapseHoverExpansion({animate: false});
-    hideTooltip();
+    hideTooltip(undefined, true);
+    restorePinnedTooltip();
     pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
     canvas.setPointerCapture(event.pointerId);
     root.classList.add('is-panning');
@@ -1493,6 +1546,7 @@ const initOscMap = (root: HTMLElement): void => {
       view.ty = gesture.ty + (point.y - gesture.startY);
       clampView();
       applyTransform();
+      positionPinnedTooltip();
       return;
     }
 
