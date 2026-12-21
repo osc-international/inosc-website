@@ -15,9 +15,6 @@
 // Map projection (keep in sync with the world-map SVG asset and map script):
 // equirectangular, longitude -180..180, latitude 78..-58.
 
-const MAP_TOP_LAT = 78;
-const MAP_BOTTOM_LAT = -58;
-
 export interface OscLocation {
   label: string;
   lat: number;
@@ -60,6 +57,9 @@ export interface OscRegionSummary extends OscRegion {
   total: number;
   mapPoints: OscMapPoint[];
 }
+
+const MAP_TOP_LAT = 78;
+const MAP_BOTTOM_LAT = -58;
 
 const regions: OscRegion[] = [
   {

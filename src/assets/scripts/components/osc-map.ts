@@ -1,4 +1,3 @@
-// @ts-nocheck -- interactive map script predates the TypeScript migration.
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 20;
 const CLUSTER_DISTANCE = 30;
@@ -12,38 +11,126 @@ const FAN_GAP_PX = 4;
 const FAN_EDGE_PAD_PX = 4;
 const ZOOM_STEP = 1.6;
 const KEYBOARD_PAN = 70;
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
-const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+interface MapMarker {
+  el: HTMLButtonElement;
+  id: string;
+  xPct: number;
+  yPct: number;
+  name: string;
+  short: string;
+  url: string;
+  place: string;
+  approximate: boolean;
+  country: string;
+  region: string;
+}
 
-const initOscMap = root => {
+interface ViewState {
+  k: number;
+  tx: number;
+  ty: number;
+}
+
+interface HoverGuard {
+  x: number;
+  y: number;
+  radius: number;
+}
+
+interface Obstacle {
+  x: number;
+  y: number;
+  r: number;
+}
+
+interface PlacedCluster {
+  group: MapMarker[];
+  groupIndex: number;
+  anchorXPct: number;
+  anchorYPct: number;
+  anchorX: number;
+  anchorY: number;
+  x: number;
+  y: number;
+}
+
+interface FanPosition {
+  marker: MapMarker;
+  x: number;
+  y: number;
+}
+
+interface ClusterZoomPlan {
+  targetK: number;
+  centerX: number;
+  centerY: number;
+  willSplit: boolean;
+}
+
+interface CurrentCluster {
+  el: HTMLButtonElement;
+  ids: string[];
+  group: MapMarker[];
+}
+
+type Gesture =
+  | {type: 'pan'; startX: number; startY: number; tx: number; ty: number}
+  | {
+      type: 'pinch';
+      startDistance: number;
+      startK: number;
+      planeX: number;
+      planeY: number;
+    };
+
+interface PointerPosition {
+  x: number;
+  y: number;
+}
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(Math.max(value, min), max);
+
+const closestFromEvent = (event: Event, selector: string): Element | null =>
+  event.target instanceof Element ? event.target.closest(selector) : null;
+
+const initOscMap = (root: HTMLElement): void => {
   if (root.dataset.oscMapReady === 'true') return;
 
-  const canvas = root.querySelector('[data-osc-map-canvas]');
-  const plane = root.querySelector('[data-osc-map-plane]');
-  const markersLayer = root.querySelector('[data-osc-map-markers]');
-  const clustersLayer = root.querySelector('[data-osc-map-clusters]');
-  const controls = root.querySelector('[data-osc-map-controls]');
-  const zoomInButton = root.querySelector('[data-osc-map-zoom-in]');
-  const zoomOutButton = root.querySelector('[data-osc-map-zoom-out]');
-  const resetButton = root.querySelector('[data-osc-map-reset]');
-  const hint = root.querySelector('[data-osc-map-hint]');
-  const card = root.querySelector('[data-osc-map-card]');
-  const cardKicker = root.querySelector('[data-osc-map-card-kicker]');
-  const cardTitle = root.querySelector('[data-osc-map-card-title]');
-  const cardMeta = root.querySelector('[data-osc-map-card-meta]');
-  const cardNote = root.querySelector('[data-osc-map-card-note]');
-  const cardBody = root.querySelector('.osc-map__card-body');
-  const cardClose = root.querySelector('[data-osc-map-card-close]');
-  const tooltip = root.querySelector('[data-osc-map-tooltip]');
+  const canvas = root.querySelector<HTMLDivElement>('[data-osc-map-canvas]');
+  const land = root.querySelector<SVGSVGElement>('[data-osc-map-land]');
+  const plane = root.querySelector<HTMLDivElement>('[data-osc-map-plane]');
+  const markersLayer = root.querySelector<HTMLDivElement>('[data-osc-map-markers]');
+  const clustersLayer = root.querySelector<HTMLDivElement>('[data-osc-map-clusters]');
+  const controls = root.querySelector<HTMLDivElement>('[data-osc-map-controls]');
+  const zoomInButton = root.querySelector<HTMLButtonElement>('[data-osc-map-zoom-in]');
+  const zoomOutButton = root.querySelector<HTMLButtonElement>('[data-osc-map-zoom-out]');
+  const resetButton = root.querySelector<HTMLButtonElement>('[data-osc-map-reset]');
+  const hint = root.querySelector<HTMLParagraphElement>('[data-osc-map-hint]');
+  const card = root.querySelector<HTMLDivElement>('[data-osc-map-card]');
+  const cardKicker = root.querySelector<HTMLParagraphElement>('[data-osc-map-card-kicker]');
+  const cardTitle = root.querySelector<HTMLParagraphElement>('[data-osc-map-card-title]');
+  const cardMeta = root.querySelector<HTMLParagraphElement>('[data-osc-map-card-meta]');
+  const cardNote = root.querySelector<HTMLParagraphElement>('[data-osc-map-card-note]');
+  const cardBody = root.querySelector<HTMLDivElement>('.osc-map__card-body');
+  const cardClose = root.querySelector<HTMLButtonElement>('[data-osc-map-card-close]');
+  const tooltip = root.querySelector<HTMLDivElement>('[data-osc-map-tooltip]');
 
   if (
     !canvas ||
+    !land ||
     !plane ||
     !markersLayer ||
     !clustersLayer ||
     !controls ||
     !hint ||
     !card ||
+    !cardKicker ||
+    !cardTitle ||
+    !cardMeta ||
+    !cardNote ||
     !cardBody ||
     !cardClose ||
     !tooltip
@@ -51,9 +138,18 @@ const initOscMap = root => {
     return;
   }
 
-  const markers = Array.from(markersLayer.querySelectorAll('[data-osc-map-marker]')).map(element => ({
+  // The land SVG stays at canvas size and its viewBox follows the visible crop
+  // of the map, so high zoom levels never rasterize a huge masked layer.
+  const landEl = land;
+  const initialLandViewBox = landEl.viewBox.baseVal;
+  const landViewWidth = initialLandViewBox.width;
+  const landViewHeight = initialLandViewBox.height;
+
+  const markers: MapMarker[] = Array.from(
+    markersLayer.querySelectorAll<HTMLButtonElement>('[data-osc-map-marker]')
+  ).map(element => ({
     el: element,
-    id: element.dataset.id,
+    id: element.dataset.id ?? '',
     xPct: Number(element.dataset.x),
     yPct: Number(element.dataset.y),
     name: element.dataset.name || '',
@@ -69,39 +165,40 @@ const initOscMap = root => {
 
   root.dataset.oscMapReady = 'true';
 
-  const markerById = new Map(markers.map(marker => [marker.id, marker]));
+  const markerById = new Map<string, MapMarker>(markers.map(marker => [marker.id, marker]));
 
   markers.forEach(marker => {
     marker.el.setAttribute('aria-controls', 'osc-map-details');
     marker.el.setAttribute('aria-expanded', 'false');
   });
 
-  let view = {k: MIN_ZOOM, tx: 0, ty: 0};
+  let view: ViewState = {k: MIN_ZOOM, tx: 0, ty: 0};
   let planeW = 0;
   let planeH = 0;
   let canvasW = 0;
   let canvasH = 0;
   let hasMeasured = false;
-  let selectedId = null;
-  let currentClusters = [];
-  let cardLink = null;
-  let closeFocusId = null;
-  let expandedKey = null;
-  let pinnedKey = null;
-  let hoverGuard = null;
-  let tooltipTarget = null;
-  let renderedExpandedKey = null;
-  let activeFanAnimations = [];
+  let selectedId: string | null = null;
+  let currentClusters: CurrentCluster[] = [];
+  let cardLink: HTMLAnchorElement | null = null;
+  let closeFocusId: string | null = null;
+  let expandedKey: string | null = null;
+  let pinnedKey: string | null = null;
+  let hoverGuard: HoverGuard | null = null;
+  let tooltipTarget: Element | null = null;
+  let pinnedTooltipId: string | null = null;
+  let renderedExpandedKey: string | null = null;
+  let activeFanAnimations: Animation[] = [];
   let collapseToken = 0;
 
-  const clusterGroups = new WeakMap();
-  const pointers = new Map();
-  let gesture = null;
+  const clusterGroups = new WeakMap<HTMLButtonElement, MapMarker[]>();
+  const pointers = new Map<number, PointerPosition>();
+  let gesture: Gesture | null = null;
 
-  const prefersReducedMotion = () =>
+  const prefersReducedMotion = (): boolean =>
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const cancelFanAnimations = () => {
+  const cancelFanAnimations = (): void => {
     collapseToken += 1;
     activeFanAnimations.forEach(animation => {
       try {
@@ -123,9 +220,24 @@ const initOscMap = root => {
     }
   }
 
-  const applyTransform = () => {
+  const updateLandViewBox = (): void => {
+    if (!planeW || !planeH || !canvasW || !canvasH) return;
+
+    const x = (-view.tx / view.k / planeW) * landViewWidth;
+    const y = (-view.ty / view.k / planeH) * landViewHeight;
+    const width = (canvasW / view.k / planeW) * landViewWidth;
+    const height = (canvasH / view.k / planeH) * landViewHeight;
+
+    landEl.setAttribute(
+      'viewBox',
+      `${x.toFixed(4)} ${y.toFixed(4)} ${width.toFixed(4)} ${height.toFixed(4)}`
+    );
+  };
+
+  const applyTransform = (): void => {
     plane.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.k})`;
     plane.style.setProperty('--osc-map-inv-scale', (1 / view.k).toFixed(5));
+    updateLandViewBox();
     updateControls();
   };
 
@@ -148,7 +260,7 @@ const initOscMap = root => {
     }
   };
 
-  const syncSize = preserveCenter => {
+  const syncSize = (preserveCenter: boolean): boolean => {
     const previous = {planeW, planeH, canvasW, canvasH, view: {...view}};
 
     canvasW = canvas.clientWidth;
@@ -177,7 +289,7 @@ const initOscMap = root => {
 
   /* ---------- Clustering ---------- */
 
-  const describeArea = group => {
+  const describeArea = (group: MapMarker[]): string => {
     const countries = [...new Set(group.map(marker => marker.country).filter(Boolean))];
     const regions = [...new Set(group.map(marker => marker.region).filter(Boolean))];
 
@@ -189,9 +301,10 @@ const initOscMap = root => {
     return 'this area';
   };
 
-  const groupKey = group => group.map(marker => marker.id).sort().join('|');
+  const groupKey = (group: MapMarker[]): string =>
+    group.map(marker => marker.id).sort().join('|');
 
-  const compactCommunityName = name => {
+  const compactCommunityName = (name: string): string => {
     const compact = name.replace(/^Open (?:Science|Scholarship) Community\s+/i, '');
     return compact.charAt(0).toUpperCase() + compact.slice(1);
   };
@@ -199,17 +312,17 @@ const initOscMap = root => {
   // Merge the closest cluster centroids within each country until every pair
   // is further apart than the threshold. Using centroids avoids chains joining
   // a whole region into one bubble, and never merges across country borders.
-  const clusterMarkers = (zoom = view.k, source = markers) => {
+  const clusterMarkers = (zoom: number = view.k, source: MapMarker[] = markers): MapMarker[][] => {
     const threshold = CLUSTER_DISTANCE / zoom;
-    const buckets = new Map();
+    const buckets = new Map<string, MapMarker[]>();
 
     source.forEach(marker => {
       const country = marker.country || '';
       if (!buckets.has(country)) buckets.set(country, []);
-      buckets.get(country).push(marker);
+      buckets.get(country)?.push(marker);
     });
 
-    const groups = [];
+    const groups: MapMarker[][] = [];
 
     buckets.forEach(bucket => {
       const clusters = bucket.map(marker => ({
@@ -261,9 +374,9 @@ const initOscMap = root => {
   // Country clusters that are close together at world scale would otherwise
   // sit on top of each other. Move only cluster bubbles apart from each other
   // and from single markers; their true centroids are shown with leader lines.
-  const layoutCountryClusters = groups => {
-    const clusters = [];
-    const singles = [];
+  const layoutCountryClusters = (groups: MapMarker[][]): PlacedCluster[] => {
+    const clusters: PlacedCluster[] = [];
+    const singles: Array<{x: number; y: number}> = [];
     const k = view.k;
 
     groups.forEach((group, groupIndex) => {
@@ -392,7 +505,11 @@ const initOscMap = root => {
 
   // Spread an unsplittable cluster's communities around its bubble as normal
   // clickable markers, avoiding other cluster bubbles and visible markers.
-  const layoutFannedMarkers = (cluster, members, obstacles) => {
+  const layoutFannedMarkers = (
+    cluster: PlacedCluster,
+    members: MapMarker[],
+    obstacles: Obstacle[]
+  ): FanPosition[] => {
     const count = members.length;
     if (count < 2) return [];
 
@@ -408,7 +525,7 @@ const initOscMap = root => {
     const radius = Math.max(23, 16 / Math.sin(Math.PI / count));
     const minFanDistance = FAN_RADIUS_PX * 2 + FAN_GAP_PX;
 
-    const buildRing = startAngle =>
+    const buildRing = (startAngle: number): FanPosition[] =>
       members.map((marker, index) => {
         const angle = startAngle + (index * Math.PI * 2) / count;
         return {
@@ -418,7 +535,7 @@ const initOscMap = root => {
         };
       });
 
-    const score = positions => {
+    const score = (positions: FanPosition[]): number => {
       let total = 0;
 
       positions.forEach(position => {
@@ -439,7 +556,7 @@ const initOscMap = root => {
       return total;
     };
 
-    let positions = null;
+    let positions: FanPosition[] | null = null;
     let bestScore = Infinity;
     const rotations = 12;
 
@@ -454,6 +571,8 @@ const initOscMap = root => {
       }
       if (candidateScore === 0) break;
     }
+
+    if (!positions) return [];
 
     for (let iteration = 0; iteration < 80; iteration += 1) {
       let moved = false;
@@ -526,16 +645,27 @@ const initOscMap = root => {
 
   /* ---------- Tooltip ---------- */
 
-  const hideTooltip = targetEl => {
+  const hideTooltip = (targetEl?: Element, force = false): void => {
     if (targetEl && tooltipTarget !== targetEl) return;
+
+    // Leaving or blurring the selected marker should not dismiss its pinned
+    // tooltip while the detail card remains open.
+    if (
+      !force &&
+      targetEl &&
+      pinnedTooltipId &&
+      targetEl === markerById.get(pinnedTooltipId)?.el
+    ) {
+      return;
+    }
 
     tooltipTarget = null;
     tooltip.hidden = true;
     tooltip.replaceChildren();
-    tooltip.classList.remove('is-below');
+    tooltip.classList.remove('is-below', 'is-pinned');
   };
 
-  const positionTooltip = targetEl => {
+  const positionTooltip = (targetEl: Element): void => {
     const frame = tooltip.parentElement;
     if (!frame) return;
 
@@ -561,16 +691,40 @@ const initOscMap = root => {
     ).toFixed(1)}px`;
   };
 
-  const showTooltip = (targetEl, fill) => {
+  const showTooltip = (targetEl: Element, fill: () => void, pinned = false): void => {
     tooltipTarget = targetEl;
     tooltip.replaceChildren();
     fill();
     tooltip.hidden = false;
     tooltip.classList.remove('is-below');
+    tooltip.classList.toggle('is-pinned', pinned);
     positionTooltip(targetEl);
   };
 
-  const fillMarkerTooltip = marker => {
+  const restorePinnedTooltip = (): void => {
+    if (!pinnedTooltipId || card.hidden) return;
+
+    const marker = markerById.get(pinnedTooltipId);
+    if (!marker || marker.el.hidden) {
+      hideTooltip(undefined, true);
+      return;
+    }
+
+    showTooltip(marker.el, () => fillMarkerTooltip(marker), true);
+  };
+
+  const positionPinnedTooltip = (): void => {
+    if (!pinnedTooltipId || card.hidden) return;
+
+    const marker = markerById.get(pinnedTooltipId);
+    if (!marker || marker.el.hidden) return;
+
+    if (tooltipTarget === marker.el && !tooltip.hidden) {
+      positionTooltip(marker.el);
+    }
+  };
+
+  const fillMarkerTooltip = (marker: MapMarker): void => {
     const title = document.createElement('p');
     title.className = 'osc-map__tooltip-title';
     title.textContent = marker.name;
@@ -582,7 +736,7 @@ const initOscMap = root => {
     tooltip.append(title, meta);
   };
 
-  const fillClusterTooltip = group => {
+  const fillClusterTooltip = (group: MapMarker[]): void => {
     const title = document.createElement('p');
     title.className = 'osc-map__tooltip-title';
     title.textContent = `${describeArea(group)} · ${group.length} communities`;
@@ -602,7 +756,7 @@ const initOscMap = root => {
     tooltip.append(title, list);
   };
 
-  const getClusterZoomPlan = group => {
+  const getClusterZoomPlan = (group: MapMarker[]): ClusterZoomPlan => {
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
@@ -643,7 +797,7 @@ const initOscMap = root => {
     };
   };
 
-  const zoomToCluster = (group, plan) => {
+  const zoomToCluster = (group: MapMarker[], plan: ClusterZoomPlan): void => {
     view.k = plan.targetK;
     view.tx = canvasW / 2 - plan.centerX * plan.targetK;
     view.ty = canvasH / 2 - plan.centerY * plan.targetK;
@@ -653,21 +807,23 @@ const initOscMap = root => {
     renderClusters({focusIds: group.map(marker => marker.id)});
   };
 
-  const clearExpansion = () => {
+  const clearExpansion = (): void => {
     cancelFanAnimations();
     expandedKey = null;
     pinnedKey = null;
     hoverGuard = null;
   };
 
-  const collapseHoverExpansion = ({animate = true} = {}) => {
+  const collapseHoverExpansion = ({animate = true}: {animate?: boolean} = {}): void => {
     if (!expandedKey || expandedKey === pinnedKey) return;
 
     const guard = hoverGuard;
     expandedKey = null;
     hoverGuard = null;
 
-    const dots = Array.from(markersLayer.querySelectorAll('.osc-map__marker--fanned .osc-map__dot'));
+    const dots = Array.from(
+      markersLayer.querySelectorAll<HTMLElement>('.osc-map__marker--fanned .osc-map__dot')
+    );
     if (!animate || prefersReducedMotion() || !guard || dots.length === 0) {
       renderClusters();
       return;
@@ -680,7 +836,7 @@ const initOscMap = root => {
     const canvasRect = canvas.getBoundingClientRect();
     const centerX = canvasRect.left + guard.x;
     const centerY = canvasRect.top + guard.y;
-    const animations = [];
+    const animations: Animation[] = [];
 
     dots.forEach((dot, index) => {
       const rect = dot.getBoundingClientRect();
@@ -707,7 +863,7 @@ const initOscMap = root => {
       );
     });
 
-    clustersLayer.querySelectorAll('.osc-map__fan-line').forEach(line => {
+    clustersLayer.querySelectorAll<SVGLineElement>('.osc-map__fan-line').forEach(line => {
       animations.push(
         line.animate(
           [
@@ -719,7 +875,7 @@ const initOscMap = root => {
       );
     });
 
-    clustersLayer.querySelectorAll('.osc-map__cluster-anchor').forEach(anchor => {
+    clustersLayer.querySelectorAll<HTMLElement>('.osc-map__cluster-anchor').forEach(anchor => {
       animations.push(
         anchor.animate([{opacity: 1}, {opacity: 0}], {
           duration: 160,
@@ -730,7 +886,7 @@ const initOscMap = root => {
 
     activeFanAnimations = animations;
 
-    const finish = () => {
+    const finish = (): void => {
       if (token !== collapseToken) return;
       activeFanAnimations = [];
       root.classList.remove('is-fan-collapsing');
@@ -740,7 +896,7 @@ const initOscMap = root => {
     Promise.allSettled(animations.map(animation => animation.finished)).then(finish);
   };
 
-  const handleClusterClick = group => {
+  const handleClusterClick = (group: MapMarker[]): void => {
     const plan = getClusterZoomPlan(group);
     hideTooltip();
 
@@ -761,14 +917,16 @@ const initOscMap = root => {
     zoomToCluster(group, plan);
   };
 
-  function renderClusters({focusIds = null} = {}) {
-    const svgNS = 'http://www.w3.org/2000/svg';
+  function renderClusters({
+    focusIds = null
+  }: {focusIds?: string[] | null} = {}): void {
+    const svgNS = SVG_NS;
     const groups = clusterMarkers();
     const placedClusters = layoutCountryClusters(groups);
 
     cancelFanAnimations();
-    hideTooltip();
-    clustersLayer.replaceChildren();
+    hideTooltip(undefined, true);
+    clustersLayer!.replaceChildren();
     currentClusters = [];
 
     markers.forEach(marker => {
@@ -778,7 +936,7 @@ const initOscMap = root => {
       marker.el.style.setProperty('--osc-y', `${marker.yPct}%`);
     });
 
-    const singles = [];
+    const singles: MapMarker[] = [];
     groups.forEach(group => {
       if (group.length === 1) {
         group[0].el.hidden = false;
@@ -787,7 +945,7 @@ const initOscMap = root => {
     });
 
     hoverGuard = null;
-    let expandedCluster = null;
+    let expandedCluster: PlacedCluster | null = null;
     if (expandedKey) {
       expandedCluster =
         placedClusters.find(cluster => groupKey(cluster.group) === expandedKey) ?? null;
@@ -805,7 +963,7 @@ const initOscMap = root => {
       !prefersReducedMotion();
 
     const bubbleClusters = placedClusters.filter(cluster => cluster !== expandedCluster);
-    const obstacles = [
+    const obstacles: Obstacle[] = [
       ...bubbleClusters.map(cluster => ({
         x: cluster.x,
         y: cluster.y,
@@ -827,8 +985,15 @@ const initOscMap = root => {
 
     let hasLinks = false;
 
-    const addLink = (x1, y1, x2, y2, width, className = '') => {
-      const line = document.createElementNS(svgNS, 'line');
+    const addLink = (
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+      width: number,
+      className = ''
+    ): SVGLineElement => {
+      const line = document.createElementNS(svgNS, 'line') as SVGLineElement;
       line.setAttribute('x1', x1.toFixed(2));
       line.setAttribute('y1', y1.toFixed(2));
       line.setAttribute('x2', x2.toFixed(2));
@@ -843,13 +1008,13 @@ const initOscMap = root => {
       return line;
     };
 
-    const addAnchor = (xPct, yPct) => {
+    const addAnchor = (xPct: number, yPct: number): HTMLSpanElement => {
       const anchor = document.createElement('span');
       anchor.className = 'osc-map__cluster-anchor';
       anchor.setAttribute('aria-hidden', 'true');
       anchor.style.setProperty('--osc-x', `${xPct.toFixed(3)}%`);
       anchor.style.setProperty('--osc-y', `${yPct.toFixed(3)}%`);
-      clustersLayer.append(anchor);
+      clustersLayer!.append(anchor);
       return anchor;
     };
 
@@ -909,17 +1074,18 @@ const initOscMap = root => {
       button.addEventListener('pointerleave', event => {
         if (event.pointerType === 'touch') return;
         hideTooltip(button);
+        if (!tooltipTarget) restorePinnedTooltip();
       });
 
       currentClusters.push({el: button, ids: group.map(marker => marker.id), group});
-      clustersLayer.append(button);
+      clustersLayer!.append(button);
     });
 
     if (expandedCluster) {
       const {group} = expandedCluster;
       const members = [...group].sort((a, b) => a.name.localeCompare(b.name));
       const positions = layoutFannedMarkers(expandedCluster, members, obstacles);
-      const fanAnimations = [];
+      const fanAnimations: Animation[] = [];
       const fanAnchor = addAnchor(expandedCluster.anchorXPct, expandedCluster.anchorYPct);
 
       positions.forEach((position, index) => {
@@ -944,7 +1110,7 @@ const initOscMap = root => {
         );
 
         if (shouldAnimateFan) {
-          const dot = marker.el.querySelector('.osc-map__dot');
+          const dot = marker.el.querySelector<HTMLElement>('.osc-map__dot');
           const dx = expandedCluster.x - position.x;
           const dy = expandedCluster.y - position.y;
 
@@ -1014,10 +1180,12 @@ const initOscMap = root => {
 
     renderedExpandedKey = expandedCluster ? expandedKey : null;
 
-    if (hasLinks) clustersLayer.prepend(linkLayer);
+    if (hasLinks) clustersLayer!.prepend(linkLayer);
 
-    markersLayer.hidden = false;
-    clustersLayer.hidden = currentClusters.length === 0 && !expandedCluster;
+    markersLayer!.hidden = false;
+    clustersLayer!.hidden = currentClusters.length === 0 && !expandedCluster;
+
+    restorePinnedTooltip();
 
     if (!focusIds) return;
 
@@ -1025,7 +1193,7 @@ const initOscMap = root => {
     const centerY = ((canvasH / 2 - view.ty) / view.k / planeH) * 100;
     const candidates = focusIds
       .map(id => markerById.get(id))
-      .filter(marker => marker && !marker.el.hidden);
+      .filter((marker): marker is MapMarker => Boolean(marker && !marker.el.hidden));
 
     // Prefer the member closest to the new viewport centre so keyboard focus
     // lands on a visible marker after the cluster zooms in or spreads out.
@@ -1049,7 +1217,7 @@ const initOscMap = root => {
 
   /* ---------- View changes ---------- */
 
-  const zoomAround = (nextK, focalX, focalY) => {
+  const zoomAround = (nextK: number, focalX: number, focalY: number): void => {
     const nextZoom = clamp(nextK, MIN_ZOOM, MAX_ZOOM);
     const planeX = (focalX - view.tx) / view.k;
     const planeY = (focalY - view.ty) / view.k;
@@ -1067,18 +1235,19 @@ const initOscMap = root => {
     renderClusters();
   };
 
-  const zoomAtCenter = factor => {
+  const zoomAtCenter = (factor: number): void => {
     zoomAround(view.k * factor, canvasW / 2, canvasH / 2);
   };
 
-  const panBy = (dx, dy) => {
+  const panBy = (dx: number, dy: number): void => {
     view.tx += dx;
     view.ty += dy;
     clampView();
     applyTransform();
+    positionPinnedTooltip();
   };
 
-  const resetView = () => {
+  const resetView = (): void => {
     clearExpansion();
     view = {k: MIN_ZOOM, tx: 0, ty: 0};
     clampView();
@@ -1088,12 +1257,12 @@ const initOscMap = root => {
 
   /* ---------- Community details ---------- */
 
-  const removeCardLink = () => {
+  const removeCardLink = (): void => {
     cardLink?.remove();
     cardLink = null;
   };
 
-  const addCardLink = marker => {
+  const addCardLink = (marker: MapMarker): void => {
     removeCardLink();
 
     const link = document.createElement('a');
@@ -1111,9 +1280,11 @@ const initOscMap = root => {
     cardLink = link;
   };
 
-  const clearDetails = () => {
+  const clearDetails = (): void => {
     selectedId = null;
     closeFocusId = null;
+    pinnedTooltipId = null;
+    hideTooltip(undefined, true);
     card.hidden = true;
     hint.hidden = false;
     cardNote.hidden = false;
@@ -1123,7 +1294,7 @@ const initOscMap = root => {
     });
   };
 
-  const closeCard = ({restoreFocus = false} = {}) => {
+  const closeCard = ({restoreFocus = false}: {restoreFocus?: boolean} = {}): void => {
     const previousId = closeFocusId;
     clearDetails();
 
@@ -1137,11 +1308,11 @@ const initOscMap = root => {
     }
   };
 
-  const openCard = marker => {
-    hideTooltip();
+  const openCard = (marker: MapMarker): void => {
     removeCardLink();
     selectedId = marker.id;
     closeFocusId = marker.id;
+    pinnedTooltipId = marker.id;
 
     markers.forEach(item => {
       item.el.setAttribute('aria-expanded', String(item.id === marker.id));
@@ -1162,6 +1333,8 @@ const initOscMap = root => {
       cardNote.textContent = 'External website not listed.';
       removeCardLink();
     }
+
+    showTooltip(marker.el, () => fillMarkerTooltip(marker), true);
   };
 
   markers.forEach(marker => {
@@ -1174,31 +1347,45 @@ const initOscMap = root => {
     });
     marker.el.addEventListener('pointerenter', event => {
       if (event.pointerType === 'touch') return;
-      showTooltip(marker.el, () => fillMarkerTooltip(marker));
+      const isPinned = pinnedTooltipId === marker.id && !card.hidden;
+      showTooltip(marker.el, () => fillMarkerTooltip(marker), isPinned);
     });
     marker.el.addEventListener('pointerleave', event => {
       if (event.pointerType === 'touch') return;
       hideTooltip(marker.el);
+      if (!tooltipTarget) restorePinnedTooltip();
     });
   });
 
   root.addEventListener('focusin', event => {
-    const target = event.target.closest?.('[data-osc-map-marker], [data-osc-map-cluster]');
+    const target = closestFromEvent(
+      event,
+      '[data-osc-map-marker], [data-osc-map-cluster]'
+    ) as HTMLElement | null;
     if (!target || !target.matches(':focus-visible')) return;
 
     if (target.matches('[data-osc-map-cluster]')) {
-      const group = clusterGroups.get(target);
+      const group = clusterGroups.get(target as HTMLButtonElement);
       if (group) showTooltip(target, () => fillClusterTooltip(group));
       return;
     }
 
-    const marker = markerById.get(target.dataset.id);
-    if (marker) showTooltip(target, () => fillMarkerTooltip(marker));
+    const marker = markerById.get(target.dataset.id ?? '');
+    if (marker) {
+      const isPinned = pinnedTooltipId === marker.id && !card.hidden;
+      showTooltip(target, () => fillMarkerTooltip(marker), isPinned);
+    }
   });
 
   root.addEventListener('focusout', event => {
-    const target = event.target.closest?.('[data-osc-map-marker], [data-osc-map-cluster]');
-    if (target) hideTooltip(target);
+    const target = closestFromEvent(
+      event,
+      '[data-osc-map-marker], [data-osc-map-cluster]'
+    );
+    if (target) {
+      hideTooltip(target);
+      if (!tooltipTarget) restorePinnedTooltip();
+    }
   });
 
   cardClose.addEventListener('click', () => closeCard({restoreFocus: true}));
@@ -1273,7 +1460,7 @@ const initOscMap = root => {
   );
 
   canvas.addEventListener('dblclick', event => {
-    if (event.target.closest('button, a')) return;
+    if (closestFromEvent(event, 'button, a')) return;
 
     event.preventDefault();
     const rect = canvas.getBoundingClientRect();
@@ -1319,10 +1506,11 @@ const initOscMap = root => {
 
   canvas.addEventListener('pointerdown', event => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    if (event.target.closest('button, a')) return;
+    if (closestFromEvent(event, 'button, a')) return;
 
     collapseHoverExpansion({animate: false});
-    hideTooltip();
+    hideTooltip(undefined, true);
+    restorePinnedTooltip();
     pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
     canvas.setPointerCapture(event.pointerId);
     root.classList.add('is-panning');
@@ -1339,7 +1527,7 @@ const initOscMap = root => {
       const rect = canvas.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
-      const overFanned = Boolean(event.target.closest?.('.osc-map__marker--fanned'));
+      const overFanned = Boolean(closestFromEvent(event, '.osc-map__marker--fanned'));
 
       if (!overFanned && Math.hypot(x - hoverGuard.x, y - hoverGuard.y) > hoverGuard.radius) {
         collapseHoverExpansion();
@@ -1353,10 +1541,12 @@ const initOscMap = root => {
 
     if (gesture.type === 'pan' && pointers.size === 1) {
       const point = pointers.values().next().value;
+      if (!point) return;
       view.tx = gesture.tx + (point.x - gesture.startX);
       view.ty = gesture.ty + (point.y - gesture.startY);
       clampView();
       applyTransform();
+      positionPinnedTooltip();
       return;
     }
 
@@ -1378,7 +1568,7 @@ const initOscMap = root => {
     }
   });
 
-  const endPointer = event => {
+  const endPointer = (event: PointerEvent): void => {
     if (!pointers.has(event.pointerId)) return;
 
     pointers.delete(event.pointerId);
@@ -1419,4 +1609,4 @@ const initOscMap = root => {
   resizeObserver.observe(canvas);
 };
 
-document.querySelectorAll('[data-osc-map]').forEach(initOscMap);
+document.querySelectorAll<HTMLElement>('[data-osc-map]').forEach(initOscMap);
