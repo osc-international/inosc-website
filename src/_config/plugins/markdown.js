@@ -55,7 +55,7 @@ export const markdownLib = markdownIt({
       const attributes = (token.attrs || []).filter(([key]) => !['src', 'alt', 'title'].includes(key));
       const hasEleventyWidths = attributes.some(([key]) => key === 'eleventy:widths');
       if (!hasEleventyWidths) {
-        attributes.push(['eleventy:widths', '650,960,1400']);
+        attributes.push(['eleventy:widths', '650,960']);
       }
 
       const escapedSrc = String(src).replace(/"/g, '&quot;');

@@ -23,9 +23,9 @@ const processImage = async options => {
     loading = 'lazy',
     containerClass,
     imageClass,
-    widths = [650, 960, 1400],
+    widths = [650, 1200],
     sizes = 'auto',
-    formats = ['avif', 'webp', 'jpeg']
+    formats = ['webp', 'jpeg']
   } = options;
 
   // Prepend "./src" if not present
@@ -36,6 +36,7 @@ const processImage = async options => {
   const metadata = await Image(src, {
     widths: [...widths],
     formats: [...formats],
+    transformOnRequest: process.env.ELEVENTY_RUN_MODE === 'serve',
     urlPath: '/assets/images/',
     outputDir: './dist/assets/images/',
     filenameFormat: (id, src, width, format, options) => {
