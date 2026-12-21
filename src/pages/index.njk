@@ -131,11 +131,14 @@ permalink: /
       <div class="flow">
         <p class="eyebrow">OSC Worldwide</p>
         <h2>Open Science Communities worldwide</h2>
-        <p>Explore local communities by region. Select a region to see the communities within it.</p>
+        <p>
+          Explore local communities on the interactive world map. Zoom in or select a marker to see each community;
+          open the directory for the full regional list.
+        </p>
       </div>
       <a class="button" data-ghost-button href="{{ '/oscww/' | url }}">Open the directory</a>
     </div>
-    {% include "partials/osc-directory.njk" %}
+    {% include "partials/osc-map.njk" %}
     <p class="small-note">
       Each OSC is an independent local community. Missing or outdated information?
       <a href="{{ '/contact/' | url }}">Let INOSC know</a>.
