@@ -100,6 +100,7 @@ const initOscMap = (root: HTMLElement): void => {
   if (root.dataset.oscMapReady === 'true') return;
 
   const canvas = root.querySelector<HTMLDivElement>('[data-osc-map-canvas]');
+  const land = root.querySelector<SVGSVGElement>('[data-osc-map-land]');
   const plane = root.querySelector<HTMLDivElement>('[data-osc-map-plane]');
   const markersLayer = root.querySelector<HTMLDivElement>('[data-osc-map-markers]');
   const clustersLayer = root.querySelector<HTMLDivElement>('[data-osc-map-clusters]');
@@ -119,6 +120,7 @@ const initOscMap = (root: HTMLElement): void => {
 
   if (
     !canvas ||
+    !land ||
     !plane ||
     !markersLayer ||
     !clustersLayer ||
@@ -135,6 +137,13 @@ const initOscMap = (root: HTMLElement): void => {
   ) {
     return;
   }
+
+  // The land SVG stays at canvas size and its viewBox follows the visible crop
+  // of the map, so high zoom levels never rasterize a huge masked layer.
+  const landEl = land;
+  const initialLandViewBox = landEl.viewBox.baseVal;
+  const landViewWidth = initialLandViewBox.width;
+  const landViewHeight = initialLandViewBox.height;
 
   const markers: MapMarker[] = Array.from(
     markersLayer.querySelectorAll<HTMLButtonElement>('[data-osc-map-marker]')
@@ -210,9 +219,24 @@ const initOscMap = (root: HTMLElement): void => {
     }
   }
 
-  const applyTransform = () => {
+  const updateLandViewBox = (): void => {
+    if (!planeW || !planeH || !canvasW || !canvasH) return;
+
+    const x = (-view.tx / view.k / planeW) * landViewWidth;
+    const y = (-view.ty / view.k / planeH) * landViewHeight;
+    const width = (canvasW / view.k / planeW) * landViewWidth;
+    const height = (canvasH / view.k / planeH) * landViewHeight;
+
+    landEl.setAttribute(
+      'viewBox',
+      `${x.toFixed(4)} ${y.toFixed(4)} ${width.toFixed(4)} ${height.toFixed(4)}`
+    );
+  };
+
+  const applyTransform = (): void => {
     plane.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.k})`;
     plane.style.setProperty('--osc-map-inv-scale', (1 / view.k).toFixed(5));
+    updateLandViewBox();
     updateControls();
   };
 

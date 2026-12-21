@@ -164,10 +164,12 @@
 .osc-map__land {
   position: absolute;
   inset: 0;
-  background-color: var(--osc-map-land);
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  color: var(--osc-map-land);
+  fill: currentColor;
   pointer-events: none;
-  -webkit-mask: url('/assets/images/template/world-map.svg') center / 100% 100% no-repeat;
-  mask: url('/assets/images/template/world-map.svg') center / 100% 100% no-repeat;
 }
 
 .osc-map__markers,

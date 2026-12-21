@@ -22,8 +22,17 @@
       aria-label="World map of Open Science Communities"
       aria-describedby="osc-map-instructions"
     >
+      <svg
+        class="osc-map__land"
+        data-osc-map-land
+        viewBox="0 0 1000 377.78"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <use href="{{ '/assets/images/template/world-map.svg' | url }}#osc-map-land"></use>
+      </svg>
       <div class="osc-map__plane" data-osc-map-plane>
-        <div class="osc-map__land" aria-hidden="true"></div>
         <div class="osc-map__markers" data-osc-map-markers hidden>
           {% for region in oscs %}
             {% for osc in region.mapPoints %}
