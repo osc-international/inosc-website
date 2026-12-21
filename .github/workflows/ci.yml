@@ -59,6 +59,9 @@ jobs:
             echo "publish=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Typecheck
+        run: npm run typecheck
+
       - name: Build
         run: npm run build
         env:
@@ -106,15 +109,17 @@ jobs:
       - name: Check publishing script availability
         id: publish_script
         run: |
-          if [ -f scripts/publish-pages.mjs ]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
+          if [ -f scripts/publish-pages.ts ]; then
+            echo "script=scripts/publish-pages.ts" >> "$GITHUB_OUTPUT"
+          elif [ -f scripts/publish-pages.mjs ]; then
+            echo "script=scripts/publish-pages.mjs" >> "$GITHUB_OUTPUT"
           else
-            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "script=" >> "$GITHUB_OUTPUT"
             echo "::notice::Preview publishing is not on the base branch yet; skipping this preview."
           fi
 
       - name: Download preview artifact
-        if: steps.publish_script.outputs.available == 'true'
+        if: steps.publish_script.outputs.script != ''
         uses: actions/download-artifact@v8
         with:
           name: pr-preview-${{ github.event.pull_request.number }}
@@ -122,7 +127,7 @@ jobs:
 
       - name: Check PR is still open at this commit
         id: verify
-        if: steps.publish_script.outputs.available == 'true'
+        if: steps.publish_script.outputs.script != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -140,7 +145,7 @@ jobs:
         if: steps.verify.outputs.current == 'true'
         env:
           REVISION: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/publish-pages.mjs preview --pr "${{ github.event.pull_request.number }}" --source dist
+        run: node "${{ steps.publish_script.outputs.script }}" preview --pr "${{ github.event.pull_request.number }}" --source dist
 
       - name: Update preview comment
         if: steps.verify.outputs.current == 'true'
@@ -200,18 +205,20 @@ jobs:
       - name: Check publishing script availability
         id: publish_script
         run: |
-          if [ -f scripts/publish-pages.mjs ]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
+          if [ -f scripts/publish-pages.ts ]; then
+            echo "script=scripts/publish-pages.ts" >> "$GITHUB_OUTPUT"
+          elif [ -f scripts/publish-pages.mjs ]; then
+            echo "script=scripts/publish-pages.mjs" >> "$GITHUB_OUTPUT"
           else
-            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "script=" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Remove preview
-        if: steps.publish_script.outputs.available == 'true'
-        run: node scripts/publish-pages.mjs remove-preview --pr "${{ github.event.pull_request.number }}"
+        if: steps.publish_script.outputs.script != ''
+        run: node "${{ steps.publish_script.outputs.script }}" remove-preview --pr "${{ github.event.pull_request.number }}"
 
       - name: Update preview comment
-        if: steps.publish_script.outputs.available == 'true'
+        if: steps.publish_script.outputs.script != ''
         uses: actions/github-script@v9
         with:
           script: |
