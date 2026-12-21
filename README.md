@@ -51,7 +51,7 @@ Migrated from the old WordPress site (central INOSC pages and posts in the **INO
 | INOSC News (paginated, 53 posts) | `/inosc-news/`, `/inosc-news/page/2/`, … |
 | Individual news posts | `/inosc/<slug>/` (unchanged old URLs) |
 | Events (curated Markdown events) | `/events/` |
-| OSC Worldwide directory | `/oscww/` (also on the home page) |
+| OSC Worldwide map and directory | `/oscww/` (map also on the home page) |
 | Vision & Mission | `/vision-mission/` |
 | Start your own OSC | `/start-your-own-osc/` |
 | INOSC Board | `/inosc-board/` |
@@ -117,7 +117,8 @@ The `/events/` page shows events whose date is in the future. Because this is a 
 - Static pages live in `src/pages/` (permalinks preserve the old paths). Shared page layout: `src/_layouts/page.njk`.
 - Navigation: `src/_data/navigation.ts`
 - Site metadata/contact email: `src/_data/meta.ts`
-- OSC Worldwide entries: `src/_data/oscs.ts` — `{name, short, flag?, url}`. Entries with `url: null` render as plain text so there are no links to removed INOSC-hosted OSC pages. `flag`/`icon` values are kept in the data but not rendered, to avoid inconsistent emoji flag support across operating systems.
+- OSC Worldwide entries: `src/_data/oscs.ts` — `{name, short, flag?, url, country, location}`. Entries with `url: null` render as plain text so there are no links to removed INOSC-hosted OSC pages. `flag`/`icon` values are kept in the data but not rendered, to avoid inconsistent emoji flag support across operating systems. Each entry needs a canonical `country` and a `location: {label, lat, lng, approximate?}` for the world map; map clusters only combine communities within the same country. `lat`/`lng` are city coordinates, or an approximate position for country-wide and region-wide communities (`approximate: true`). Missing or invalid countries or locations fail the build.
+- OSC world map: `src/_includes/partials/osc-map.njk`, `src/assets/css/local/osc-map.css` and `src/assets/scripts/components/osc-map.ts`. The land outline in `src/assets/images/template/world-map.svg` is derived from public-domain [Natural Earth](https://www.naturalearthdata.com/) 1:50m land data (simplified), using an equirectangular projection cropped to 78°N–58°S. The projection constants live in `src/_data/oscs.ts`; keep them in sync with the SVG and CSS aspect ratio if the map extent ever changes. Map zoom is capped at a regional scale; clusters that can split zoom in on click, while clusters that cannot split within that limit fan out their communities as individual markers on hover (or on tap/keyboard activation) around the bubble instead. Nearby country clusters are offset slightly at low zoom so the bubbles stay clickable, with leader lines back to their true community centroids. Hovering or focusing markers and clusters shows a tooltip naming the communities. Double-clicking empty map space zooms in around the pointer. Fan-out and collapse are animated and respect `prefers-reduced-motion`. No tiles or external requests are used.
 - Board members: `src/_data/board.ts` and images in `src/assets/images/board/`
 - Partners: `src/_data/partners.ts` and logos in `src/assets/images/partners/`
 - Redirects: `src/_data/redirects.ts` and `src/common/redirects.njk`
@@ -212,4 +213,5 @@ Items that need confirmation from INOSC (not blocking a technical build, but imp
 - Code: ISC (OSC-NL / Eleventy Excellent) plus MIT (Cube Boilerplate) and SIL OFL (fonts). See [LICENSE.MD](LICENSE.MD).
 - INOSC content and logos: CC BY 4.0 unless otherwise noted. All OSC logos are based on an original design by Anita Eerland. Original INOSC website design and engineering by UltraProbaat, 2021–2026.
 - Fonts: Red Hat Display and Atkinson Hyperlegible under the SIL Open Font License 1.1.
+- World map outline: Natural Earth 1:50m land data (public domain).
 - Third-party partner logos and images remain the property of their respective organisations.
