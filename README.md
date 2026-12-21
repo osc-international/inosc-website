@@ -8,6 +8,7 @@ It is built with [Eleventy (11ty)](https://www.11ty.dev/) and adapted from the s
 
 - Eleventy 3 with Nunjucks and Markdown
 - Tailwind CSS / PostCSS, bundled and inlined at build time
+- TypeScript for build configuration, data and scripts, run with `tsx` (typechecked with `tsc`)
 - `@11ty/eleventy-img` for responsive images and `@11ty/eleventy-plugin-rss` for feeds
 - npm (lockfile committed; no Yarn/Corepack required)
 - GitHub Actions → GitHub Pages
@@ -26,6 +27,9 @@ The dev server runs at `http://localhost:8080`. Other useful commands:
 ```bash
 # Production build (URL defaults to http://localhost:8080)
 URL=https://osc-international.com npm run build
+
+# Typecheck Node-side and browser TypeScript
+npm run typecheck
 
 # Verify local links/assets, the sitemap and required output files
 npm run check
@@ -111,18 +115,18 @@ The `/events/` page shows events whose date is in the future. Because this is a 
 ### Pages and site data
 
 - Static pages live in `src/pages/` (permalinks preserve the old paths). Shared page layout: `src/_layouts/page.njk`.
-- Navigation: `src/_data/navigation.js`
-- Site metadata/contact email: `src/_data/meta.js`
-- OSC Worldwide entries: `src/_data/oscs.js` — `{name, short, flag?, url, logo, country, location}`. Entries with `url: null` render as plain text so there are no links to removed INOSC-hosted OSC pages. `flag`/`icon` values are kept in the data but not rendered, to avoid inconsistent emoji flag support across operating systems. Each entry needs a canonical `country` and a `location: {label, lat, lng, approximate?}` for the world map; map clusters only combine communities within the same country. `lat`/`lng` are city coordinates, or an approximate position for country-wide and region-wide communities (`approximate: true`). Missing or invalid countries or locations fail the build.
+- Navigation: `src/_data/navigation.ts`
+- Site metadata/contact email: `src/_data/meta.ts`
+- OSC Worldwide entries: `src/_data/oscs.ts` — `{name, short, flag?, url, logo, country, location}`. Entries with `url: null` render as plain text so there are no links to removed INOSC-hosted OSC pages. `flag`/`icon` values are kept in the data but not rendered, to avoid inconsistent emoji flag support across operating systems. Each entry needs a canonical `country` and a `location: {label, lat, lng, approximate?}` for the world map; map clusters only combine communities within the same country. `lat`/`lng` are city coordinates, or an approximate position for country-wide and region-wide communities (`approximate: true`). Missing or invalid countries or locations fail the build.
 - OSC logos: `src/assets/images/osc-logos/`, one file per community named from its directory slug. Logos for the Netherlands entries come from the official [OSC NL logos page](https://oscnl.codeberg.page/logos/) (SVGs, plus the network PNG); the other logos were extracted from the INOSC *OSC Style Guide* PDF as transparent PNGs. OSC logos are CC BY-ND and should not be recoloured or modified. The folder is copied as-is (SVGs are not rasterised through the image pipeline).
-- OSC world map: `src/_includes/partials/osc-map.njk`, `src/assets/css/local/osc-map.css` and `src/assets/scripts/components/osc-map.js`. The land outline in `src/assets/images/template/world-map.svg` is derived from public-domain [Natural Earth](https://www.naturalearthdata.com/) 1:50m land data (simplified), using an equirectangular projection cropped to 78°N–58°S. The projection constants live in `src/_data/oscs.js`; keep them in sync with the SVG and CSS aspect ratio if the map extent ever changes. Map zoom is capped at a regional scale; clusters that can split zoom in on click, while clusters that cannot split within that limit fan out their communities as individual markers on hover (or on tap/keyboard activation) around the bubble instead. Nearby country clusters are offset slightly at low zoom so the bubbles stay clickable, with leader lines back to their true community centroids. Hovering or focusing markers and clusters shows a tooltip naming the communities. Double-clicking empty map space zooms in around the pointer. Fan-out and collapse are animated and respect `prefers-reduced-motion`. No tiles or external requests are used.
-- Board members: `src/_data/board.js` and images in `src/assets/images/board/`
-- Partners: `src/_data/partners.js` and logos in `src/assets/images/partners/`
-- Redirects: `src/_data/redirects.js` and `src/common/redirects.njk`
+- OSC world map: `src/_includes/partials/osc-map.njk`, `src/assets/css/local/osc-map.css` and `src/assets/scripts/components/osc-map.ts`. The land outline in `src/assets/images/template/world-map.svg` is derived from public-domain [Natural Earth](https://www.naturalearthdata.com/) 1:50m land data (simplified), using an equirectangular projection cropped to 78°N–58°S. The projection constants live in `src/_data/oscs.ts`; keep them in sync with the SVG and CSS aspect ratio if the map extent ever changes. Map zoom is capped at a regional scale; clusters that can split zoom in on click, while clusters that cannot split within that limit fan out their communities as individual markers on hover (or on tap/keyboard activation) around the bubble instead. Nearby country clusters are offset slightly at low zoom so the bubbles stay clickable, with leader lines back to their true community centroids. Hovering or focusing markers and clusters shows a tooltip naming the communities. Double-clicking empty map space zooms in around the pointer. Fan-out and collapse are animated and respect `prefers-reduced-motion`. No tiles or external requests are used.
+- Board members: `src/_data/board.ts` and images in `src/assets/images/board/`
+- Partners: `src/_data/partners.ts` and logos in `src/assets/images/partners/`
+- Redirects: `src/_data/redirects.ts` and `src/common/redirects.njk`
 
 ## WordPress migration
 
-`scripts/import-wordpress.mjs` was used to migrate the 53 posts in the INOSC category and drafted the central text pages. It uses the public WordPress REST API (`https://osc-international.com/wp-json/wp/v2/`) and can also read a cached source snapshot:
+`scripts/import-wordpress.ts` was used to migrate the 53 posts in the INOSC category and drafted the central text pages. It uses the public WordPress REST API (`https://osc-international.com/wp-json/wp/v2/`) and can also read a cached source snapshot:
 
 ```bash
 # Fetch live from WordPress, download/optimise referenced images and regenerate posts
@@ -150,8 +154,8 @@ The design reuses the accessible layout, components, typography and interaction 
 - INOSC logo variants generated from the official WordPress artwork:
   - `src/assets/images/inosc-logo.png` — source (opaque, from the old site)
   - `src/assets/images/inosc-logo-transparent.png` / `inosc-logo-white.png` — transparent recolours generated by `npm run brand:assets`
-- Favicons and the default social card are generated by `scripts/generate-brand-assets.mjs`.
-- The video uses a click-to-load Vimeo facade (`src/assets/scripts/components/video-embed.js`); without JavaScript the poster links to Vimeo.
+- Favicons and the default social card are generated by `scripts/generate-brand-assets.ts`.
+- The video uses a click-to-load Vimeo facade (`src/assets/scripts/components/video-embed.ts`); without JavaScript the poster links to Vimeo.
 - The partner strip is a CSS marquee that pauses on hover/focus and becomes a static wrapped list under `prefers-reduced-motion`.
 
 `scripts/assets/RedHatDisplay.ttf` is bundled solely so sharp/librsvg can render text on the generated social card when no system fonts are installed.
@@ -162,17 +166,18 @@ Deployment is handled by `.github/workflows/deploy.yml` on every push to `main` 
 
 1. install dependencies with `npm ci`,
 2. configure GitHub Pages (provides the site base URL and project-site path prefix),
-3. build with `npm run build` using that base URL and `PATH_PREFIX`,
-4. verify links/files with `npm run check`,
-5. publish `dist/` to the root of the `gh-pages` branch with `scripts/publish-pages.mjs`.
+3. typecheck with `npm run typecheck`,
+4. build with `npm run build` using that base URL and `PATH_PREFIX`,
+5. verify links/files with `npm run check`,
+6. publish `dist/` to the root of the `gh-pages` branch with `scripts/publish-pages.ts`.
 
 GitHub Pages serves the site from the `gh-pages` branch. Its root is the production site; each same-repository pull request gets a preview under `/pr-preview/pr-<number>/` on the same site (for example `https://osc-international.com/pr-preview/pr-123/`, or the equivalent path on the `github.io` staging URL). Previews are built with the preview URL and `PATH_PREFIX`, and are marked `noindex,nofollow`; they are still publicly reachable by anyone with the URL.
 
-`.github/workflows/ci.yml` builds and checks every pull request. For pull requests from branches in this repository it also publishes the checked build as a preview, updates a single sticky comment with the URL, and removes the preview when the PR closes. Pull requests from forks still get the build-and-check gate but no preview (their token is read-only). Preview and production publishes share a `gh-pages-publish` concurrency group, and each publish writes a single-commit snapshot so preview assets do not accumulate in the branch history.
+`.github/workflows/ci.yml` builds and checks every pull request. For pull requests from branches in this repository it also publishes the checked build using [`rossjrw/pr-preview-action`](https://github.com/rossjrw/pr-preview-action) (pinned to v1.8.2), which updates a sticky comment with the preview URL and removes the preview when the PR closes. Pull requests from forks still get the build-and-check gate but no preview (their token is read-only). Preview and production publishes share a `gh-pages-publish` concurrency group. Production publishes replace `gh-pages` with a single-commit snapshot while preserving `pr-preview/`; preview deploy and cleanup commits are ordinary commits until the next production publish folds them into a new snapshot. Do not rely on old `<!-- inosc-pr-preview -->` comments from the previous custom publisher being updated.
 
 ### One-time repository setup
 
-1. The workflows create the orphan `gh-pages` branch on their first publish. In **Settings → Pages**, set **Build and deployment → Source** to **Deploy from a branch**, branch `gh-pages`, folder `/(root)`. If the site is already live through the GitHub Actions source, publish `gh-pages` first and switch the source at cutover; do not push to `gh-pages` by hand, because each publish replaces the branch with a fresh snapshot.
+1. The workflows create the orphan `gh-pages` branch on their first publish. In **Settings → Pages**, set **Build and deployment → Source** to **Deploy from a branch**, branch `gh-pages`, folder `/(root)`. If the site is already live through the GitHub Actions source, publish `gh-pages` first and switch the source at cutover; do not push to `gh-pages` by hand, because production publishes replace the branch with a fresh snapshot.
 2. Push to `main` or run the deploy workflow manually. Before a custom domain is set, the site is available at `https://osc-international.github.io/inosc-website/` (the workflow passes the Pages base path to Eleventy so assets, links and canonical URLs work under that subpath).
 3. When ready for cutover, add `osc-international.com` under **Settings → Pages → Custom domain** and save. With branch publishing, GitHub stores the custom domain in a `CNAME` file at the root of `gh-pages`; the publish script reads the Pages setting and keeps that file in sync, so do not edit it on the branch. Preview builds stay under `/pr-preview/` on the same custom domain.
 4. Configure DNS at the domain provider:
@@ -193,16 +198,16 @@ The old WordPress site can remain read-only for a short rollback window; do not 
 
 Items that need confirmation from INOSC (not blocking a technical build, but important before/at launch):
 
-- **Contact email:** the old site only exposed a form. `/contact/` currently uses the only published INOSC address, `privacy@osc-international.com` (from the privacy statement). Confirm a general contact address if one exists and update `src/_data/meta.js` and `src/pages/contact.md`.
+- **Contact email:** the old site only exposed a form. `/contact/` currently uses the only published INOSC address, `privacy@osc-international.com` (from the privacy statement). Confirm a general contact address if one exists and update `src/_data/meta.ts` and `src/pages/contact.md`.
 - **Start your own OSC:** the old page advertised the Winter/Spring 2025 incubator as closed, with a 2025 schedule. `src/pages/start-your-own-osc.md` now keeps the evergreen programme description, marks 2025 as closed and points to StartYourOSC.com and the contact page for the next edition. Replace with current dates/registration text when announced. Also check the `startyourosc.com` URL.
 - **Code of conduct:** the WordPress site had two versions. `/code-of-conduct/` uses the existing linked version (v1.0); the newer `/code-of-conduct-2/` draft (which contains OSCA-specific wording and placeholders) was not migrated, and the old URL redirects to `/code-of-conduct/`. Confirm the canonical text.
 - **Privacy statement and terms:** ported largely as-is from the old site. They still refer to accounts, membership, event registration and payments that the static site does not have. Have them reviewed/updated (data controller, contact, retention, cookies/analytics) before launch.
 - **Stats on the home page:** “27 countries / 50 communities / 2,300+ members” are the claims shown on the old home page. The OSC Worldwide directory currently lists 22 countries and 40 entries (including the OSC-NL network). Verify the numbers and update `src/pages/index.njk`.
 - **Board and partners:** names/order of the seven board members and the five partner logos/links were taken from the old site (reviewed 2026). Verify before launch; neither roles nor affiliations were published on the old board page, so none were invented.
-- **OSC external links:** entries without an independent URL are intentionally unlinked. Please supply websites to replace: Egypt (`OSCE`), Ghana (`OSCG`), Estonia (`OSCE`), Galway (`OSCG`), Sheffield (`OSCS`), Sussex (`OSCS`), Nijmegen (`OSCN`), Parkstad (`OSCP`), Lisbon (`OSCL`), Madrid (`OSCM`), Umeå (`OSCU`), Victoria (`OSCV`), BioBío, Santiago, Pelotas (`OSCP`) and Peru (`OSCP`). Athens currently links to its LinkedIn page; verify that this is still the preferred destination. See `src/_data/oscs.js`.
+- **OSC external links:** entries without an independent URL are intentionally unlinked. Please supply websites to replace: Egypt (`OSCE`), Ghana (`OSCG`), Estonia (`OSCE`), Galway (`OSCG`), Sheffield (`OSCS`), Sussex (`OSCS`), Nijmegen (`OSCN`), Parkstad (`OSCP`), Lisbon (`OSCL`), Madrid (`OSCM`), Umeå (`OSCU`), Victoria (`OSCV`), BioBío, Santiago, Pelotas (`OSCP`) and Peru (`OSCP`). Athens currently links to its LinkedIn page; verify that this is still the preferred destination. See `src/_data/oscs.ts`.
 - **Events:** add current upcoming events to `src/content/events/` or confirm that the empty state is acceptable at launch (the old calendar page was broken).
 - **Image alt text:** imported post images often had empty alt text in WordPress; captions from the old figures were retained, but a quick pass over key article images is recommended.
-- **Redirects for retired pages:** `/members/` and individual OSC/auth pages intentionally have no redirects and will show the 404 page. If a softer landing is wanted for `/members/`, a redirect entry can be added to `src/_data/redirects.js`.
+- **Redirects for retired pages:** `/members/` and individual OSC/auth pages intentionally have no redirects and will show the 404 page. If a softer landing is wanted for `/members/`, a redirect entry can be added to `src/_data/redirects.ts`.
 
 ## Licences and credits
 

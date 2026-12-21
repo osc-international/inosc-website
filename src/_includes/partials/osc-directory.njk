@@ -1,7 +1,6 @@
 <div class="osc-directory">
   {% for region in oscs %}
-    {% set isOpen = openRegionId and region.id == openRegionId %}
-    <details class="osc-region" {% if isOpen %}open{% endif %}>
+    <details class="osc-region" open>
       <summary>
         <span class="osc-region__title">{{ region.name }}</span>
         <span class="osc-region__count">
