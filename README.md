@@ -162,15 +162,17 @@ Deployment is handled by `.github/workflows/deploy.yml` on every push to `main` 
 2. configure GitHub Pages (provides the site base URL and project-site path prefix),
 3. build with `npm run build` using that base URL and `PATH_PREFIX`,
 4. verify links/files with `npm run check`,
-5. upload `dist/` and deploy to GitHub Pages.
+5. publish `dist/` to the root of the `gh-pages` branch with `scripts/publish-pages.mjs`.
 
-`.github/workflows/ci.yml` runs the same build and check on pull requests. OSC-NL's automatic Forgejo PR preview URLs are not available on GitHub Pages; use the CI build as the PR gate. If visual PR previews are wanted later, Cloudflare Pages or Netlify can be connected to the repository without changing the production deployment.
+GitHub Pages serves the site from the `gh-pages` branch. Its root is the production site; each same-repository pull request gets a preview under `/pr-preview/pr-<number>/` on the same site (for example `https://osc-international.com/pr-preview/pr-123/`, or the equivalent path on the `github.io` staging URL). Previews are built with the preview URL and `PATH_PREFIX`, and are marked `noindex,nofollow`; they are still publicly reachable by anyone with the URL.
+
+`.github/workflows/ci.yml` builds and checks every pull request. For pull requests from branches in this repository it also publishes the checked build as a preview, updates a single sticky comment with the URL, and removes the preview when the PR closes. Pull requests from forks still get the build-and-check gate but no preview (their token is read-only). Preview and production publishes share a `gh-pages-publish` concurrency group, and each publish writes a single-commit snapshot so preview assets do not accumulate in the branch history.
 
 ### One-time repository setup
 
-1. In **Settings → Pages**, set **Build and deployment → Source** to **GitHub Actions**.
-2. Push to `main` or run the workflow manually. Before a custom domain is set, the site is available at `https://osc-international.github.io/inosc-website/` (the workflow passes the Pages base path to Eleventy so assets, links and canonical URLs work under that subpath).
-3. When ready for cutover, add `osc-international.com` under **Settings → Pages → Custom domain** and save. With Actions publishing, GitHub does **not** use a `CNAME` file in the repository; the custom domain is stored in the Pages settings. Do not add a `CNAME` file here.
+1. The workflows create the orphan `gh-pages` branch on their first publish. In **Settings → Pages**, set **Build and deployment → Source** to **Deploy from a branch**, branch `gh-pages`, folder `/(root)`. If the site is already live through the GitHub Actions source, publish `gh-pages` first and switch the source at cutover; do not push to `gh-pages` by hand, because each publish replaces the branch with a fresh snapshot.
+2. Push to `main` or run the deploy workflow manually. Before a custom domain is set, the site is available at `https://osc-international.github.io/inosc-website/` (the workflow passes the Pages base path to Eleventy so assets, links and canonical URLs work under that subpath).
+3. When ready for cutover, add `osc-international.com` under **Settings → Pages → Custom domain** and save. With branch publishing, GitHub stores the custom domain in a `CNAME` file at the root of `gh-pages`; the publish script reads the Pages setting and keeps that file in sync, so do not edit it on the branch. Preview builds stay under `/pr-preview/` on the same custom domain.
 4. Configure DNS at the domain provider:
 
    | Type | Name | Value(s) |

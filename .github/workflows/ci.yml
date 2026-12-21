@@ -1,7 +1,8 @@
-name: Build and check
+name: Build, check, and preview
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
 permissions:
@@ -9,7 +10,14 @@ permissions:
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || github.event.action != 'closed'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      publish: ${{ steps.target.outputs.publish }}
+      preview_url: ${{ steps.target.outputs.preview_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -25,10 +33,202 @@ jobs:
         env:
           PUPPETEER_SKIP_DOWNLOAD: "true"
 
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Set build target
+        id: target
+        env:
+          SAME_REPO: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          base_url="${BASE_URL%/}"
+          base_path="${BASE_PATH%/}"
+          if [ "$SAME_REPO" = "true" ]; then
+            echo "url=${base_url}/pr-preview/pr-${PR_NUMBER}" >> "$GITHUB_OUTPUT"
+            echo "path_prefix=${base_path}/pr-preview/pr-${PR_NUMBER}/" >> "$GITHUB_OUTPUT"
+            echo "preview_url=${base_url}/pr-preview/pr-${PR_NUMBER}/" >> "$GITHUB_OUTPUT"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "url=${base_url}" >> "$GITHUB_OUTPUT"
+            echo "path_prefix=${base_path}/" >> "$GITHUB_OUTPUT"
+            echo "preview_url=" >> "$GITHUB_OUTPUT"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build
         run: npm run build
         env:
-          URL: https://osc-international.com
+          URL: ${{ steps.target.outputs.url }}
+          PATH_PREFIX: ${{ steps.target.outputs.path_prefix }}
+          PREVIEW: ${{ steps.target.outputs.publish }}
 
       - name: Check links and generated files
         run: npm run check
+        env:
+          PATH_PREFIX: ${{ steps.target.outputs.path_prefix }}
+
+      - name: Upload preview artifact
+        if: steps.target.outputs.publish == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pr-preview-${{ github.event.pull_request.number }}
+          path: dist
+          retention-days: 1
+          if-no-files-found: error
+
+  publish-preview:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: gh-pages-publish
+      cancel-in-progress: false
+    steps:
+      # Run only trusted scripts from the base commit. The PR artifact is data,
+      # never executed by this job.
+      - name: Check out trusted publishing scripts
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Check publishing script availability
+        id: publish_script
+        run: |
+          if [ -f scripts/publish-pages.mjs ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Preview publishing is not on the base branch yet; skipping this preview."
+          fi
+
+      - name: Download preview artifact
+        if: steps.publish_script.outputs.available == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: pr-preview-${{ github.event.pull_request.number }}
+          path: dist
+
+      - name: Check PR is still open at this commit
+        id: verify
+        if: steps.publish_script.outputs.available == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BUILT_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          current="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq '.state + " " + .head.sha')"
+          if [ "$current" = "open ${BUILT_SHA}" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping preview for ${BUILT_SHA:0:7}; the PR is now: ${current%% *} at ${current#* }."
+          fi
+
+      - name: Publish preview
+        if: steps.verify.outputs.current == 'true'
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/publish-pages.mjs preview --pr "${{ github.event.pull_request.number }}" --source dist
+
+      - name: Update preview comment
+        if: steps.verify.outputs.current == 'true'
+        uses: actions/github-script@v9
+        env:
+          PREVIEW_URL: ${{ needs.build.outputs.preview_url }}
+          BUILT_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        with:
+          script: |
+            const marker = '<!-- inosc-pr-preview -->';
+            const sha = process.env.BUILT_SHA.slice(0, 7);
+            const body = [
+              marker,
+              `**Preview:** ${process.env.PREVIEW_URL}`,
+              '',
+              `Built from \`${sha}\` ([workflow run](${process.env.RUN_URL})). GitHub Pages may take a minute to publish it.`
+            ].join('\n');
+            const {owner, repo} = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100
+            });
+            const existing = comments.find(comment => comment.user?.type === 'Bot' && comment.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({owner, repo, comment_id: existing.id, body});
+            } else {
+              await github.rest.issues.createComment({owner, repo, issue_number, body});
+            }
+
+  cleanup-preview:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: gh-pages-publish
+      cancel-in-progress: false
+    steps:
+      - name: Check out trusted publishing scripts
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Check publishing script availability
+        id: publish_script
+        run: |
+          if [ -f scripts/publish-pages.mjs ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Remove preview
+        if: steps.publish_script.outputs.available == 'true'
+        run: node scripts/publish-pages.mjs remove-preview --pr "${{ github.event.pull_request.number }}"
+
+      - name: Update preview comment
+        if: steps.publish_script.outputs.available == 'true'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const marker = '<!-- inosc-pr-preview -->';
+            const body = [
+              marker,
+              'Preview removed after this pull request was closed.'
+            ].join('\n');
+            const {owner, repo} = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100
+            });
+            const existing = comments.find(comment => comment.user?.type === 'Bot' && comment.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({owner, repo, comment_id: existing.id, body});
+            }

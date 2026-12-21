@@ -1,5 +1,8 @@
 export const url = process.env.URL || 'http://localhost:8080';
 export const domain = new URL(url).hostname;
+// Preview builds live on the production domain under a subpath and should not
+// be indexed as duplicate pages.
+export const isPreview = process.env.PREVIEW === 'true';
 
 export const siteName = 'INOSC';
 export const siteLongName = 'International Network of Open Science & Scholarship Communities';

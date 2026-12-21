@@ -9,15 +9,9 @@ import path from 'node:path';
 
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, 'dist');
-// The deploy build prefixes root-relative URLs when hosted at a subpath.
+// Preview builds are served below a subpath; sitemap and link URLs include
+// that prefix, but the files themselves live at the root of dist/.
 const PATH_PREFIX = (process.env.PATH_PREFIX || '').replace(/\/+$/, '');
-
-const stripPathPrefix = pathname => {
-  if (!PATH_PREFIX) return pathname;
-  if (pathname === PATH_PREFIX) return '/';
-  if (pathname.startsWith(`${PATH_PREFIX}/`)) return pathname.slice(PATH_PREFIX.length);
-  return pathname;
-};
 
 async function walk(dir) {
   const out = [];
@@ -55,6 +49,29 @@ const toUrlPath = (pageUrl, rawRef) => {
   }
 };
 
+// Files and links may disagree on percent-encoding case or whether a reserved
+// character is escaped (some migrated slugs contain percent-encoded emoji).
+const pathVariants = pathname => {
+  const variants = new Set([pathname]);
+  try {
+    const decoded = decodeURIComponent(pathname);
+    variants.add(decoded);
+    const encoded = encodeURI(decoded);
+    variants.add(encoded);
+    variants.add(encoded.replace(/%[0-9A-F]{2}/g, match => match.toLowerCase()));
+  } catch {
+    // Not valid percent-encoding; check the raw path only.
+  }
+  return variants;
+};
+
+const stripPrefix = pathname => {
+  if (!PATH_PREFIX) return pathname;
+  if (pathname === PATH_PREFIX) return '/';
+  if (pathname.startsWith(`${PATH_PREFIX}/`)) return pathname.slice(PATH_PREFIX.length);
+  return null;
+};
+
 const resolveLocal = async (pageUrl, ref) => {
   if (!ref) return true;
   if (/^(https?:|mailto:|tel:|data:|javascript:|\/\/)/i.test(ref)) return true;
@@ -63,14 +80,10 @@ const resolveLocal = async (pageUrl, ref) => {
   const rawPathname = toUrlPath(pageUrl, ref);
   if (rawPathname === null) return false;
 
-  const unprefixedPathname = stripPathPrefix(rawPathname);
-  const encodedVariants = new Set([unprefixedPathname, encodeURI(unprefixedPathname)]);
-  try {
-    encodedVariants.add(decodeURIComponent(unprefixedPathname));
-  } catch {
-    // keep the encoded pathname if it is not valid percent-encoding
-  }
-  for (const variant of encodedVariants) {
+  const relativePath = stripPrefix(rawPathname);
+  if (relativePath === null) return false;
+
+  for (const variant of pathVariants(relativePath)) {
     const relative = variant.replace(/^\/+/, '');
     const candidates = [path.join(DIST, relative)];
     if (path.extname(relative) === '' || relative.endsWith('/')) {
@@ -91,7 +104,8 @@ let checkedRefs = 0;
 for (const file of htmlFiles) {
   const html = await fs.readFile(file, 'utf8');
   const relativeFile = path.relative(DIST, file);
-  const pageUrl = `/${relativeFile.replace(/index\.html$/, '')}`;
+  const pagePath = `/${relativeFile.replace(/index\.html$/, '')}`;
+  const pageUrl = `${PATH_PREFIX}${pagePath}`;
 
   // Anchors must not point back at the retired WordPress site.
   for (const match of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/gi)) {
@@ -117,7 +131,10 @@ for (const file of htmlFiles) {
     }
     checkedRefs++;
     if (!(await resolveLocal(pageUrl, ref))) {
-      problems.push(`${pageUrl}: missing local target: ${ref}`);
+      const problem = /^\/(?!\/)/.test(ref) && PATH_PREFIX && !ref.startsWith(`${PATH_PREFIX}/`)
+        ? `${pagePath}: local target is outside PATH_PREFIX ${PATH_PREFIX}: ${ref}`
+        : `${pagePath}: missing local target: ${ref}`;
+      problems.push(problem);
     }
   }
 }
@@ -144,14 +161,13 @@ const sitemap = await fs.readFile(path.join(DIST, 'sitemap.xml'), 'utf8');
 for (const match of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
   const url = decodeEntities(match[1]);
   const rawPathname = new URL(url).pathname;
-  let decodedPathname = rawPathname;
-  try {
-    decodedPathname = decodeURIComponent(rawPathname);
-  } catch {
-    // keep the encoded pathname if it is not valid percent-encoding
+  const relativePath = stripPrefix(rawPathname);
+  if (relativePath === null) {
+    problems.push(`Sitemap URL is outside PATH_PREFIX ${PATH_PREFIX}: ${url}`);
+    continue;
   }
   const candidates = [];
-  for (const variant of new Set([rawPathname, decodedPathname].map(stripPathPrefix))) {
+  for (const variant of pathVariants(relativePath)) {
     const target = path.join(DIST, variant.replace(/^\/+/, ''));
     candidates.push(target, path.join(target, 'index.html'));
   }

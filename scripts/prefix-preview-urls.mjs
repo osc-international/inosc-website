@@ -39,8 +39,31 @@ function rewriteUrls(content, file) {
     return `${attribute}${rewritten}"`;
   });
 
+  // Meta refresh targets: content="0; url=/events/".
+  output = output.replace(/(\scontent=")([^"]*)"/g, (match, attribute, value) => {
+    const rewritten = value.replace(/(\burl=)\//g, (urlMatch, lead, offset, string) => {
+      const rest = string.slice(offset + urlMatch.length);
+      return needsPrefix(rest) ? `${lead}${base}` : urlMatch;
+    });
+    return `${attribute}${rewritten}"`;
+  });
+
   if (file.endsWith('.html')) {
+    // Script redirects used by the legacy URL redirect pages.
+    output = output.replace(/(window\.location\.replace\(\s*)(["'])\//g, (match, call, quote, offset, string) => {
+      const rest = string.slice(offset + match.length);
+      return needsPrefix(rest) ? `${call}${quote}${base}` : match;
+    });
+
     // url(/…) in the inlined production CSS.
+    output = output.replace(/url\(\//g, (match, offset, string) => {
+      const rest = string.slice(offset + match.length);
+      return needsPrefix(rest) ? `url(${base}` : match;
+    });
+  }
+
+  // url(/…) in standalone stylesheets, if any are emitted.
+  if (file.endsWith('.css')) {
     output = output.replace(/url\(\//g, (match, offset, string) => {
       const rest = string.slice(offset + match.length);
       return needsPrefix(rest) ? `url(${base}` : match;
