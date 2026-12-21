@@ -1,0 +1,45 @@
+---
+title: Events
+description: "Upcoming events from INOSC and Open Science Communities around the world."
+layout: page.njk
+permalink: /events/
+eyebrow: Calendar
+---
+
+<p class="page__intro">
+  Workshops, meet-ups and other events from INOSC and its member communities. For local activities,
+  <a href="{{ '/oscww/' | url }}">find your OSC</a> and visit its website.
+</p>
+
+{% set upcomingEvents = collections.events | isUpcoming %}
+{% if upcomingEvents.length %}
+  <div class="event-list">
+    {% for item in upcomingEvents %}
+      <article class="event-card">
+        <div class="event-card__date" aria-hidden="true">
+          <span>{{ item.date | formatDate("MMM") }}</span>
+          <strong>{{ item.date | formatDate("D") }}</strong>
+        </div>
+        <div class="event-card__body flow">
+          <p class="eyebrow">
+            <time datetime="{{ item.date | toIsoString }}">{{ item.date | formatDate("D MMMM YYYY") }}</time>
+            {% if item.data.location %} · {{ item.data.location }}{% endif %}
+          </p>
+          <h2><a href="{{ item.url | url }}">{{ item.data.title }}</a></h2>
+          {% if item.data.description %}<p>{{ item.data.description }}</p>{% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state flow">
+    <h2>No upcoming events are listed right now</h2>
+    <p>
+      INOSC and its member communities regularly organise meet-ups, workshops and barcamps. Find a
+      local community to see what is coming up near you, or check back soon.
+    </p>
+    <p>
+      <a class="button" data-button-variant="primary" href="{{ '/oscww/' | url }}">Find your OSC</a>
+    </p>
+  </div>
+{% endif %}

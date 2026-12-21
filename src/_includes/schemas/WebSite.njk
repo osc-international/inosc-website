@@ -1,0 +1,25 @@
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "{{ meta.url }}/#organization",
+        "name": {{ meta.siteLongName | dump | safe }},
+        "alternateName": "INOSC",
+        "url": "{{ meta.url }}/",
+        "logo": "{{ meta.url }}/assets/images/inosc-logo.png",
+        "description": {{ meta.siteDescription | dump | safe }}
+      },
+      {
+        "@type": "WebSite",
+        "@id": "{{ meta.url }}/#website",
+        "url": "{{ meta.url }}/",
+        "name": {{ meta.siteName | dump | safe }},
+        "description": {{ meta.siteDescription | dump | safe }},
+        "inLanguage": "{{ meta.lang }}",
+        "publisher": {"@id": "{{ meta.url }}/#organization"}
+      }
+    ]
+  }
+</script>

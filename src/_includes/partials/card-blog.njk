@@ -1,0 +1,31 @@
+{% set headingLevel = headingLevel | default("h2") %}
+<article class="news-card">
+  {% if item.data.image %}
+    <a class="news-card__image" href="{{ item.url | url }}" tabindex="-1" aria-hidden="true">
+      <img
+        src="{{ item.data.image }}"
+        alt="{{ item.data.imageAlt | default('') }}"
+        loading="lazy"
+        decoding="async"
+      />
+    </a>
+  {% endif %}
+  <div class="news-card__body flow">
+    <p class="news-card__meta">
+      <time datetime="{{ item.date | toIsoString }}">{{ item.date | formatDate('D MMMM YYYY') }}</time>
+      {% if item.data.categories and item.data.categories.length > 1 %}
+        {% for category in item.data.categories %}
+          {% if category != "INOSC" %}
+            <span class="news-card__category">{{ category }}</span>
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    </p>
+    <{{ headingLevel }} class="news-card__title">
+      <a href="{{ item.url | url }}">{{ item.data.title }}</a>
+    </{{ headingLevel }}>
+    {% if item.data.description %}
+      <p class="news-card__desc">{{ item.data.description }}</p>
+    {% endif %}
+  </div>
+</article>

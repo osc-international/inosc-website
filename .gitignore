@@ -1,0 +1,25 @@
+# Node
+node_modules/
+
+# Build output
+dist/
+_site/
+
+# Eleventy generated includes
+src/_includes/css/
+src/_includes/scripts/
+
+# OS / editor
+.DS_Store
+__MACOSX/
+.vscode/
+
+# Logs
+npm-debug.log*
+
+# Env
+.env
+
+# Migration artifacts
+scripts/page-drafts/
+scripts/import-report.json

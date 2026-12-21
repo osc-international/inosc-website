@@ -1,0 +1,169 @@
+---
+title: "Open Science Communities worldwide"
+description: "INOSC connects local Open Science and Scholarship Communities around the world. Explore the network, read community news and learn how to start your own OSC."
+layout: base
+permalink: /
+---
+
+<section class="hero">
+  <div class="hero__map" aria-hidden="true"></div>
+  <div class="wrapper">
+    <div class="hero__inner">
+    <div class="hero__copy flow">
+      <p class="eyebrow eyebrow--light">International Network of Open Science &amp; Scholarship Communities</p>
+      <h1>Open Science Communities, <em>working together worldwide.</em></h1>
+      <p class="hero__lead">
+        INOSC is an international network of local Open Science &amp; Open Scholarship communities
+        (OSCs). OSCs are hubs where academics learn from their peers how to make their workflows more
+        open — and more and more academics are joining, ready to put Open Science into practice.
+      </p>
+      <div class="hero__actions cluster">
+        <a class="button" data-button-variant="tertiary" href="{{ '/oscww/' | url }}">Find an OSC</a>
+        <a class="button" data-ghost-button href="{{ '/start-your-own-osc/' | url }}">Start your own OSC</a>
+      </div>
+    </div>
+
+    <div class="hero__panel">
+      <img
+        class="hero__logo"
+        src="{{ '/assets/images/inosc-logo-white.png' | url }}"
+        alt="INOSC logo"
+        width="768"
+        height="231"
+      />
+      <p>Local communities. Global collaboration.</p>
+    </div>
+    </div>
+
+    <dl class="hero__stats">
+      <div>
+        <dt>Countries</dt>
+        <dd>27</dd>
+      </div>
+      <div>
+        <dt>Communities</dt>
+        <dd>50</dd>
+      </div>
+      <div>
+        <dt>Members</dt>
+        <dd>2,300+</dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<section class="home-section">
+  <div class="wrapper">
+    <div class="home-intro">
+      <div class="flow">
+        <p class="eyebrow">The network</p>
+        <h2>Local communities, global connections</h2>
+        <p>
+          OSCs are bottom-up platforms by and for researchers to learn from each other, share
+          open practices and shape the transition to more open scholarship. They organise workshops,
+          meet-ups, barcamps, awards and other activities at their own institutions.
+        </p>
+        <p>
+          As a network, INOSC helps local communities grow, connects them with peers around the world
+          and brings their experiences to international policy makers, research infrastructures and
+          service providers.
+        </p>
+        <blockquote class="home-quote">
+          <p>“They are the real engines of the culture change movement!”</p>
+          <footer>— Brian Nosek, Director of the Center for Open Science</footer>
+        </blockquote>
+      </div>
+
+      <div class="home-video flow">
+        <div class="video-embed" data-vimeo-id="510808878" data-vimeo-title="Open Science Community Video">
+          <a
+            class="video-embed__poster"
+            href="https://vimeo.com/510808878"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-vimeo-load
+          >
+            <img
+              src="{{ '/assets/images/pages/inosc-video-poster.jpg' | url }}"
+              alt="Open Science Community Video"
+              width="1280"
+              height="720"
+              loading="lazy"
+            />
+            <span class="video-embed__play" aria-hidden="true">▶</span>
+            <span class="video-embed__label">
+              Watch the INOSC video <span>2:45 · loads the Vimeo player</span>
+            </span>
+          </a>
+        </div>
+        <p class="small-note">
+          Want to know more? Check out the video or
+          <a href="{{ '/oscww/' | url }}">find the OSC nearest to you</a>.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="home-section home-section--tint">
+  <div class="wrapper">
+    <div class="section-heading">
+      <div class="flow">
+        <p class="eyebrow">News</p>
+        <h2>From the network</h2>
+      </div>
+      <a class="button" data-ghost-button href="{{ '/inosc-news/' | url }}">All news</a>
+    </div>
+    <div class="news-grid">
+      {% for item in collections.news %}
+        {% if loop.index <= 3 %}
+          {% set headingLevel = "h3" %}
+          {% include "partials/card-blog.njk" %}
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="home-section" id="oscww">
+  <div class="wrapper">
+    <div class="section-heading">
+      <div class="flow">
+        <p class="eyebrow">OSC Worldwide</p>
+        <h2>Open Science Communities worldwide</h2>
+        <p>Explore local communities by region. Select a region to see the communities within it.</p>
+      </div>
+      <a class="button" data-ghost-button href="{{ '/oscww/' | url }}">Open the directory</a>
+    </div>
+    {% include "partials/osc-directory.njk" %}
+    <p class="small-note">
+      Each OSC is an independent local community. Missing or outdated information?
+      <a href="{{ '/contact/' | url }}">Let INOSC know</a>.
+    </p>
+  </div>
+</section>
+
+<section class="home-section home-section--tint">
+  <div class="wrapper">
+    <div class="section-heading">
+      <div class="flow">
+        <p class="eyebrow">Governance</p>
+        <h2>The board of INOSC</h2>
+      </div>
+      <a class="button" data-ghost-button href="{{ '/inosc-board/' | url }}">About the board</a>
+    </div>
+    {% include "partials/board-grid.njk" %}
+  </div>
+</section>
+
+<section class="home-section home-section--partners">
+  <div class="wrapper">
+    <div class="flow">
+      <p class="eyebrow">With support from</p>
+      <h2>INOSC is powered by</h2>
+    </div>
+    {% include "partials/logo-marquee.njk" %}
+  </div>
+</section>
+
+<script type="module" src="/assets/scripts/components/video-embed.js"></script>

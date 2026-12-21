@@ -1,0 +1,11 @@
+{
+  "layout": "post.njk",
+  "tags": [
+    "events"
+  ],
+  "eyebrow": "Event",
+  "backUrl": "/events/",
+  "backLabel": "Back to all events",
+  "permalink": "/events/{{ page.fileSlug }}/",
+  "schema": ""
+}

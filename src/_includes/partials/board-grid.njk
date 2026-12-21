@@ -1,0 +1,19 @@
+<div class="board-grid">
+  {% for member in board %}
+    <figure class="board-member">
+      <img
+        src="{{ member.image | url }}"
+        alt="Portrait of {{ member.name }}"
+        width="160"
+        height="160"
+        loading="lazy"
+        decoding="async"
+      />
+      <figcaption>
+        <strong class="board-member__name">{{ member.name }}</strong>
+        {% if member.role %}<span class="board-member__role">{{ member.role }}</span>{% endif %}
+        {% if member.org %}<span class="board-member__org">{{ member.org }}</span>{% endif %}
+      </figcaption>
+    </figure>
+  {% endfor %}
+</div>

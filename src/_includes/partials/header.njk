@@ -1,0 +1,15 @@
+<header class="site-header wrapper">
+  <a href="#main" class="skip-link">{{ meta.skipContent }}</a>
+
+  <div class="site-header__inner | repel">
+    <a href="{{ '/' | url }}" class="logo" aria-label="INOSC home">
+      <img
+        src="{{ '/assets/images/inosc-logo-transparent.png' | url }}"
+        alt="INOSC – International Network of Open Science and Scholarship Communities"
+        width="768"
+        height="231"
+      />
+    </a>
+    {% include "partials/main-nav.njk" %}
+  </div>
+</header>

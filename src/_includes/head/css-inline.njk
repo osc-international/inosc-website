@@ -1,0 +1,20 @@
+{%- if eleventy.env.runMode === "serve" %}
+  <!-- External CSS for local dev (refresh without page reload) -->
+  <link rel="stylesheet" href="{% getBundleFileUrl "css", "global" %}">
+  <link rel="stylesheet" href="{% getBundleFileUrl "css", "local" %}">
+{%- else %}
+  <!-- Inlined CSS (fastest site performance in production) -->
+  <style>{% getBundle "css", "global" %}</style>
+  <style>{% getBundle "css", "local" %}</style>
+{%- endif %}
+
+{% css "global" %}{% include "css/global.css" %}{% endcss %}
+
+{% css "local" %}
+{% include "css/nav-main-drawer-cls.css" %}
+{% include "css/site.css" %}
+{% include "css/cards.css" %}
+{% include "css/pages.css" %}
+{% include "css/board.css" %}
+{% include "css/osc-directory.css" %}
+{% endcss %}

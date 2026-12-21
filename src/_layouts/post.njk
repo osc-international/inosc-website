@@ -1,0 +1,49 @@
+---
+layout: base
+schema: BlogPosting
+---
+
+<article class="post region">
+  <div class="wrapper">
+    <header class="post__header flow">
+      <p class="eyebrow">{{ eyebrow or "INOSC News" }}</p>
+      <h1>{{ title }}</h1>
+      <div class="post__meta cluster">
+        <time datetime="{{ page.date | toIsoString }}">{{ page.date | formatDate('D MMMM YYYY') }}</time>
+        {% if categories and categories.length %}
+          {% for category in categories %}
+            {% if category != "INOSC" %}
+              <span class="tag">{{ category }}</span>
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+      </div>
+    </header>
+
+    {% if image %}
+      <figure class="post__featured">
+        {%
+          image image,
+          imageAlt or title,
+          "",
+          "eager",
+          "post__featured-frame",
+          "post__featured-img",
+          [650, 960, 1400],
+          "(min-width: 64rem) 60rem, 100vw",
+          ["avif", "webp", "jpeg"]
+        %}
+      </figure>
+    {% endif %}
+
+    <div class="prose flow post__content">
+      {{ content | safe }}
+    </div>
+
+    <p class="post__back">
+      <a class="button" data-ghost-button href="{{ backUrl or '/inosc-news/' }}">
+        ← {{ backLabel or "Back to all news" }}
+      </a>
+    </p>
+  </div>
+</article>

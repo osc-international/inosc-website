@@ -1,0 +1,22 @@
+{
+  "title": "Colors",
+  "description": "INOSC palette derived from the network's navy brand colour. Semantic colour roles live in variables.css.",
+  "items": [
+    {"name": "Gray 100", "value": "#f5f7fa"},
+    {"name": "Gray 200", "value": "#e5ebf3"},
+    {"name": "Gray 300", "value": "#c7d2e1"},
+    {"name": "Gray 400", "value": "#93a5bd"},
+    {"name": "Gray 500", "value": "#667b96"},
+    {"name": "Gray 600", "value": "#455873"},
+    {"name": "Gray 700", "value": "#2c3b52"},
+    {"name": "Gray 800", "value": "#18263a"},
+    {"name": "Gray 900", "value": "#0f1c2e"},
+    {"name": "Navy", "value": "#002060"},
+    {"name": "Blue", "value": "#1d4f91"},
+    {"name": "Blue Subdued", "value": "#7fa4de"},
+    {"name": "Sky", "value": "#2f7fc1"},
+    {"name": "Gold", "value": "#f0b541"},
+    {"name": "Gold Subdued", "value": "#e7c170"},
+    {"name": "Teal", "value": "#167d7f"}
+  ]
+}

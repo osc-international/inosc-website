@@ -1,0 +1,38 @@
+<div class="osc-directory">
+  {% for region in oscs %}
+    {% set isOpen = openRegionId and region.id == openRegionId %}
+    <details class="osc-region" {% if isOpen %}open{% endif %}>
+      <summary>
+        <span class="osc-region__title">{{ region.name }}</span>
+        <span class="osc-region__count">
+          {{ region.total }} {% if region.total == 1 %}community{% else %}communities{% endif %}
+        </span>
+      </summary>
+      <div class="osc-region__body">
+        {% for group in region.groups %}
+          {% set showGroupHeading = group.name and group.name != region.name %}
+          <div class="osc-group">
+            {% if showGroupHeading %}
+              <h3 class="osc-group__title">{{ group.name }}</h3>
+            {% endif %}
+            <ul class="osc-list" role="list">
+              {% for osc in group.communities %}
+                <li class="osc-item{% if not osc.url %} osc-item--unlinked{% endif %}">
+                  <span class="osc-item__text">
+                    {% if osc.url %}
+                      <a href="{{ osc.url }}" target="_blank" rel="noopener noreferrer">{{ osc.name }}</a>
+                    {% else %}
+                      <span>{{ osc.name }}</span>
+                    {% endif %}
+                    {% if osc.short %}<span class="osc-item__short">({{ osc.short }})</span>{% endif %}
+                    {% if not osc.url %}<span class="visually-hidden"> – external website not listed</span>{% endif %}
+                  </span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endfor %}
+      </div>
+    </details>
+  {% endfor %}
+</div>

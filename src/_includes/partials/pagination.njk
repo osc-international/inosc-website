@@ -1,0 +1,27 @@
+<nav class="pagination" role="navigation" aria-label="{{ meta.blog.paginationLabel }}">
+  <ol class="pagination__list" role="list">
+    <li>
+      {% if pagination.href.previous %}
+        <a class="button" href="{{ pagination.href.previous }}">← {{ meta.blog.paginationPrevious }}</a>
+      {% endif %}
+    </li>
+    {% if meta.blog.paginationNumbers %}
+      {% for pageHref in pagination.hrefs %}
+        <li>
+          <a
+            class="button pagination__number"
+            href="{{ pageHref }}"
+            {% if page.url == pageHref %}aria-current="page"{% endif %}
+          >
+            {{ loop.index }}
+          </a>
+        </li>
+      {% endfor %}
+    {% endif %}
+    <li>
+      {% if pagination.href.next %}
+        <a class="button" href="{{ pagination.href.next }}">{{ meta.blog.paginationNext }} →</a>
+      {% endif %}
+    </li>
+  </ol>
+</nav>

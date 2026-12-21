@@ -1,0 +1,17 @@
+---
+layout: base
+---
+
+{% set widthClass = pageClass or "" %}
+<article class="page region {{ widthClass }}">
+  <div class="wrapper">
+    <header class="page__header flow">
+      {% if eyebrow %}<p class="eyebrow">{{ eyebrow }}</p>{% endif %}
+      <h1>{{ title }}</h1>
+      {% if pageLead %}<p class="page__lead">{{ pageLead }}</p>{% endif %}
+    </header>
+    <div class="prose flow page__content">
+      {{ content | safe }}
+    </div>
+  </div>
+</article>

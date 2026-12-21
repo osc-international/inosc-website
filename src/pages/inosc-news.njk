@@ -1,0 +1,28 @@
+---
+layout: page.njk
+title: INOSC News
+description: "News, reports and announcements from INOSC and Open Science Communities around the world."
+pagination:
+  data: collections.news
+  size: 9
+  alias: posts
+permalink: "/inosc-news/{% if pagination.pageNumber > 0 %}page/{{ pagination.pageNumber + 1 }}/{% endif %}"
+eleventyComputed:
+  title: "{% if pagination.pageNumber > 0 %}INOSC News – page {{ pagination.pageNumber + 1 }}{% else %}INOSC News{% endif %}"
+pageClass: page--wide
+eyebrow: News
+---
+
+<p class="page__intro">
+  News, reports and announcements from INOSC and Open Science Communities around the world. Older
+  community posts are kept in their original language where applicable.
+</p>
+
+<div class="news-grid">
+  {% for item in posts %}
+    {% set headingLevel = "h2" %}
+    {% include "partials/card-blog.njk" %}
+  {% endfor %}
+</div>
+
+{% include "partials/pagination.njk" %}

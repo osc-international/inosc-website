@@ -1,0 +1,78 @@
+/* Global variables. */
+
+/* Basic variable definitions for color schemes */
+:root {
+  --gutter: var(--space-m-l);
+  --transition-duration: 250ms;
+  --transition-timing: ease;
+  --wrapper-width: 82rem;
+  --tracking: -0.02ch;
+  --tracking-s: -0.04ch;
+  --tracking-wide: 0.06ch;
+  --stroke: 1px solid var(--color-bg-accent);
+
+  --gradient-rainbow: linear-gradient(90deg, #002060 10%, #1d4f91 35%, #2f7fc1 60%, #f0b541 90%);
+  --gradient-conic: conic-gradient(
+    var(--color-primary) 0 28%,
+    var(--color-secondary) 0 67%,
+    var(--color-tertiary) 0 100%
+  );
+  --gradient-stripes: linear-gradient(
+    45deg,
+    var(--color-gray-900) 0 75%,
+    var(--color-primary) 0 85%,
+    var(--color-secondary) 0 92%,
+    var(--color-tertiary) 0 100%
+  );
+
+  --color-light: #ffffff;
+  --color-dark: var(--color-gray-900);
+  --color-mid: var(--color-gray-400);
+}
+
+/* Light theme */
+:root,
+:root[data-theme='light'] {
+  --color-text: #162033;
+  --color-bg: #f5f7fa;
+
+  --color-primary: var(--color-navy);
+  --color-action: var(--color-navy);
+  --color-secondary: var(--color-blue);
+  --color-tertiary: var(--color-gold);
+
+  --color-text-accent: #50657f;
+  --color-bg-accent: #e3eaf3;
+  --color-bg-accent-2: #cfd9e7;
+}
+
+/* Dark theme */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-text: #f4f7fb;
+    --color-bg: #0f1c2e;
+
+    --color-primary: #8db5ff;
+    --color-action: #2a5ea8;
+    --color-secondary: var(--color-gold-subdued);
+    --color-tertiary: var(--color-gold);
+
+    --color-text-accent: #b8c6dc;
+    --color-bg-accent: #1a2c47;
+    --color-bg-accent-2: #2a4060;
+  }
+}
+
+:root[data-theme='dark'] {
+  --color-text: #f4f7fb;
+  --color-bg: #0f1c2e;
+
+  --color-primary: #8db5ff;
+  --color-action: #2a5ea8;
+  --color-secondary: var(--color-gold-subdued);
+  --color-tertiary: var(--color-gold);
+
+  --color-text-accent: #b8c6dc;
+  --color-bg-accent: #1a2c47;
+  --color-bg-accent-2: #2a4060;
+}

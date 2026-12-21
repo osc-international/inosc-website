@@ -1,0 +1,66 @@
+<footer class="site-footer">
+  <div class="wrapper">
+    <div class="site-footer__top">
+      <div class="site-footer__brand flow">
+        <img
+          class="site-footer__logo"
+          src="{{ '/assets/images/inosc-logo-white.png' | url }}"
+          alt="INOSC – International Network of Open Science and Scholarship Communities"
+          width="768"
+          height="231"
+          loading="lazy"
+          decoding="async"
+        />
+        <p>
+          The International Network of Open Science &amp; Scholarship Communities connects local,
+          bottom-up communities working to make research and scholarship more open.
+        </p>
+      </div>
+
+      <nav class="site-footer__nav" aria-label="{{ meta.navigation.ariaBottom }}">
+        <h2 class="site-footer__heading">Explore</h2>
+        <ul role="list">
+          <li><a href="{{ '/' | url }}">Home</a></li>
+          <li><a href="{{ '/inosc-news/' | url }}">News</a></li>
+          <li><a href="{{ '/events/' | url }}">Events</a></li>
+          <li><a href="{{ '/oscww/' | url }}">OSC Worldwide</a></li>
+          <li><a href="{{ '/inosc-board/' | url }}">INOSC Board</a></li>
+          <li><a href="{{ '/start-your-own-osc/' | url }}">Start your own OSC</a></li>
+        </ul>
+      </nav>
+
+      <nav class="site-footer__nav" aria-label="Legal and governance">
+        <h2 class="site-footer__heading">About &amp; legal</h2>
+        <ul role="list">
+          <li><a href="{{ '/vision-mission/' | url }}">Vision &amp; Mission</a></li>
+          {% for item in navigation.bottom %}
+            <li>
+              <a
+                href="{{ item.url }}"
+                {% if item.external %}target="_blank" rel="noopener noreferrer"{% endif %}
+                >{{ item.text }}</a
+              >
+            </li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </div>
+
+    <div class="site-footer__bottom">
+      <div class="site-footer__credits flow">
+        <p>
+          This work is licensed under
+          <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener" target="_blank">CC BY 4.0</a>
+          unless otherwise noted.
+        </p>
+        <p>
+          All OSC logos are based on an original design by Anita Eerland. Original INOSC website design and engineering by
+          <a href="https://ultraprobaat.nl/" target="_blank" rel="noopener noreferrer">UltraProbaat</a>, 2021–2026. This static site is adapted from the
+          <a href="https://codeberg.org/oscnl/pages" target="_blank" rel="noopener noreferrer">OSC-NL website</a>.
+        </p>
+      </div>
+
+      {% include "partials/theme-switch.njk" %}
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,208 @@
+# INOSC website
+
+Static website for the **International Network of Open Science & Scholarship Communities (INOSC)**: [osc-international.com](https://osc-international.com/).
+
+It is built with [Eleventy (11ty)](https://www.11ty.dev/) and adapted from the setup used for the [OSC-NL website](https://codeberg.org/oscnl/pages) (Eleventy Excellent). The site is deployed to GitHub Pages with GitHub Actions.
+
+## Stack
+
+- Eleventy 3 with Nunjucks and Markdown
+- Tailwind CSS / PostCSS, bundled and inlined at build time
+- `@11ty/eleventy-img` for responsive images and `@11ty/eleventy-plugin-rss` for feeds
+- npm (lockfile committed; no Yarn/Corepack required)
+- GitHub Actions → GitHub Pages
+
+## Local development
+
+Requirements: Node.js 20 or newer (tested on Node 22) and npm.
+
+```bash
+PUPPETEER_SKIP_DOWNLOAD=true npm ci
+npm start
+```
+
+The dev server runs at `http://localhost:8080`. Other useful commands:
+
+```bash
+# Production build (URL defaults to http://localhost:8080)
+URL=https://osc-international.com npm run build
+
+# Verify local links/assets, the sitemap and required output files
+npm run check
+
+# Optional accessibility test (starts its own test server; needs a browser setup)
+npm run test:a11y
+
+# Regenerate favicons, transparent logo variants and the default Open Graph image
+npm run brand:assets
+```
+
+## What is on the site
+
+Migrated from the old WordPress site (central INOSC pages and posts in the **INOSC** category only):
+
+| Page | URL |
+| --- | --- |
+| Home | `/` |
+| INOSC News (paginated, 53 posts) | `/inosc-news/`, `/inosc-news/page/2/`, … |
+| Individual news posts | `/inosc/<slug>/` (unchanged old URLs) |
+| Events (curated Markdown events) | `/events/` |
+| OSC Worldwide directory | `/oscww/` (also on the home page) |
+| Vision & Mission | `/vision-mission/` |
+| Start your own OSC | `/start-your-own-osc/` |
+| INOSC Board | `/inosc-board/` |
+| Code of conduct | `/code-of-conduct/` |
+| Contact | `/contact/` |
+| Privacy statement | `/inosc-privacy-statement/` |
+| Terms & conditions | `/inosc-terms-and-conditions/` |
+
+Legacy redirects are generated for `/my-calendar/` → `/events/`, `/code-of-conduct-2/` → `/code-of-conduct/` and `/category/inosc/` → `/inosc-news/`.
+
+Intentionally **not** migrated: `/members/` and member profiles, login/registration/account pages, individual OSC microsites, and local-OSC-only news posts. The OSC Worldwide directory links to each community's own external website where one is known. Three redirects and the 404 page replace some old URLs; other retired URLs return the custom 404 page.
+
+## Editing content
+
+### News
+
+Add a Markdown file to `src/content/news/`:
+
+```md
+---
+title: "Post title"
+date: 2026-12-01
+permalink: "/inosc/my-post-slug/"
+description: "Short summary used on cards, in search results and social metadata."
+image: "/assets/images/news/my-post-image.jpg" # optional
+imageAlt: "Description of the image"
+tags:
+  - news
+categories:
+  - INOSC
+  - "OSC Example" # optional label from the old site; shown as a non-linked badge
+layout: post.njk
+---
+
+Post body in Markdown…
+```
+
+- The collection is sorted newest first automatically.
+- `permalink` keeps historical `/inosc/<slug>/` URLs stable for imported posts.
+- Images can live in `src/assets/images/news/`; HTML images are optimised automatically. Images referenced in front matter (`image`) are copied as-is and should be reasonable web sizes.
+- Posts stay in their original language. There is no automatic translation.
+
+### Events
+
+Events are curated Markdown files in `src/content/events/`. The directory data file supplies the layout, tags and back link, so an event only needs:
+
+```md
+---
+title: "Event name"
+date: 2027-03-11T15:00:00
+location: "Utrecht / Online"
+permalink: "/events/my-event-slug/"
+description: "Short summary for the events list."
+---
+
+Event details…
+```
+
+The `/events/` page shows events whose date is in the future. Because this is a static site, an event drops off the list after the next build/deploy once its start date has passed. There are no events in the repository at the moment, so the page displays a friendly empty state until the first event is added.
+
+### Pages and site data
+
+- Static pages live in `src/pages/` (permalinks preserve the old paths). Shared page layout: `src/_layouts/page.njk`.
+- Navigation: `src/_data/navigation.js`
+- Site metadata/contact email: `src/_data/meta.js`
+- OSC Worldwide entries: `src/_data/oscs.js` — `{name, short, flag?, url}`. Entries with `url: null` render as plain text so there are no links to removed INOSC-hosted OSC pages. `flag`/`icon` values are kept in the data but not rendered, to avoid inconsistent emoji flag support across operating systems.
+- Board members: `src/_data/board.js` and images in `src/assets/images/board/`
+- Partners: `src/_data/partners.js` and logos in `src/assets/images/partners/`
+- Redirects: `src/_data/redirects.js` and `src/common/redirects.njk`
+
+## WordPress migration
+
+`scripts/import-wordpress.mjs` was used to migrate the 53 posts in the INOSC category and drafted the central text pages. It uses the public WordPress REST API (`https://osc-international.com/wp-json/wp/v2/`) and can also read a cached source snapshot:
+
+```bash
+# Fetch live from WordPress, download/optimise referenced images and regenerate posts
+npm run import:wordpress
+
+# Or reuse a cached source JSON file (created from the same REST endpoints)
+npm run import:wordpress -- --source /path/to/source.json
+```
+
+The script:
+
+- imports only posts in category `1` (`INOSC`), preserving `/inosc/<slug>/` permalinks;
+- downloads and recompresses referenced images into `src/assets/images/news/` (max width 1400px);
+- removes links to retired INOSC-hosted pages (keeps the anchor text), and externalises confirmed moved OSCs (`osc-amsterdam`, `osc-torino`, OSC-NL);
+- writes page drafts to `scripts/page-drafts/` and a report to `scripts/import-report.json` (both gitignored). The page drafts are a starting point only; the live pages in `src/pages/` have been editorially reviewed and are not overwritten by the importer.
+
+Known data issues in the old site that the importer accounts for: the live WordPress homepage was returning HTTP 500 during migration (the homepage was rebuilt from the archived December 2026 snapshot plus the REST content), its events page rendered a raw `[my_calendar]` shortcode, and the lists had inconsistent markup. The script is idempotent for posts/images; re-running it will overwrite manual post edits. Formatting corrections for specific posts live in `POST_PROCESSING` in the script.
+
+## Design and brand assets
+
+The design reuses the accessible layout, components, typography and interaction patterns of the OSC-NL site, with INOSC branding:
+
+- Primary navy `#002060` (from the INOSC site) with blue/gold accents; light and dark colour schemes.
+- Local Atkinson Hyperlegible body font and Red Hat Display heading font (`src/assets/fonts/`).
+- INOSC logo variants generated from the official WordPress artwork:
+  - `src/assets/images/inosc-logo.png` — source (opaque, from the old site)
+  - `src/assets/images/inosc-logo-transparent.png` / `inosc-logo-white.png` — transparent recolours generated by `npm run brand:assets`
+- Favicons and the default social card are generated by `scripts/generate-brand-assets.mjs`.
+- The video uses a click-to-load Vimeo facade (`src/assets/scripts/components/video-embed.js`); without JavaScript the poster links to Vimeo.
+- The partner strip is a CSS marquee that pauses on hover/focus and becomes a static wrapped list under `prefers-reduced-motion`.
+
+`scripts/assets/RedHatDisplay.ttf` is bundled solely so sharp/librsvg can render text on the generated social card when no system fonts are installed.
+
+## Deployment
+
+Deployment is handled by `.github/workflows/deploy.yml` on every push to `main` (and manual runs):
+
+1. install dependencies with `npm ci`,
+2. configure GitHub Pages (provides the site base URL and project-site path prefix),
+3. build with `npm run build` using that base URL and `PATH_PREFIX`,
+4. verify links/files with `npm run check`,
+5. upload `dist/` and deploy to GitHub Pages.
+
+`.github/workflows/ci.yml` runs the same build and check on pull requests. OSC-NL's automatic Forgejo PR preview URLs are not available on GitHub Pages; use the CI build as the PR gate. If visual PR previews are wanted later, Cloudflare Pages or Netlify can be connected to the repository without changing the production deployment.
+
+### One-time repository setup
+
+1. In **Settings → Pages**, set **Build and deployment → Source** to **GitHub Actions**.
+2. Push to `main` or run the workflow manually. Before a custom domain is set, the site is available at `https://osc-international.github.io/inosc-website/` (the workflow passes the Pages base path to Eleventy so assets, links and canonical URLs work under that subpath).
+3. When ready for cutover, add `osc-international.com` under **Settings → Pages → Custom domain** and save. With Actions publishing, GitHub does **not** use a `CNAME` file in the repository; the custom domain is stored in the Pages settings. Do not add a `CNAME` file here.
+4. Configure DNS at the domain provider:
+
+   | Type | Name | Value(s) |
+   | --- | --- | --- |
+   | A | `@` | `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` |
+   | AAAA | `@` | `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153` |
+   | CNAME | `www` | `osc-international.github.io` |
+
+   Keep all existing MX and TXT records (email!) untouched. Lower TTLs in advance if possible. Remove any old A/AAAA/CNAME records for the website host once the new records are in place.
+5. After DNS resolves, wait for GitHub to provision the TLS certificate, enable **Enforce HTTPS**, and verify that `www.osc-international.com` redirects to the apex (or whichever canonical host you choose).
+6. Run the deploy workflow once more after custom-domain setup so canonical/Open Graph URLs and the sitemap use `https://osc-international.com`.
+
+The old WordPress site can remain read-only for a short rollback window; do not delete its media/content until the new site and DNS have been verified.
+
+## Editorial and launch checklist
+
+Items that need confirmation from INOSC (not blocking a technical build, but important before/at launch):
+
+- **Contact email:** the old site only exposed a form. `/contact/` currently uses the only published INOSC address, `privacy@osc-international.com` (from the privacy statement). Confirm a general contact address if one exists and update `src/_data/meta.js` and `src/pages/contact.md`.
+- **Start your own OSC:** the old page advertised the Winter/Spring 2025 incubator as closed, with a 2025 schedule. `src/pages/start-your-own-osc.md` now keeps the evergreen programme description, marks 2025 as closed and points to StartYourOSC.com and the contact page for the next edition. Replace with current dates/registration text when announced. Also check the `startyourosc.com` URL.
+- **Code of conduct:** the WordPress site had two versions. `/code-of-conduct/` uses the existing linked version (v1.0); the newer `/code-of-conduct-2/` draft (which contains OSCA-specific wording and placeholders) was not migrated, and the old URL redirects to `/code-of-conduct/`. Confirm the canonical text.
+- **Privacy statement and terms:** ported largely as-is from the old site. They still refer to accounts, membership, event registration and payments that the static site does not have. Have them reviewed/updated (data controller, contact, retention, cookies/analytics) before launch.
+- **Stats on the home page:** “27 countries / 50 communities / 2,300+ members” are the claims shown on the old home page. The OSC Worldwide directory currently lists 22 countries and 40 entries (including the OSC-NL network). Verify the numbers and update `src/pages/index.njk`.
+- **Board and partners:** names/order of the seven board members and the five partner logos/links were taken from the old site (reviewed 2026). Verify before launch; neither roles nor affiliations were published on the old board page, so none were invented.
+- **OSC external links:** entries without an independent URL are intentionally unlinked. Please supply websites to replace: Egypt (`OSCE`), Ghana (`OSCG`), Estonia (`OSCE`), Galway (`OSCG`), Sheffield (`OSCS`), Sussex (`OSCS`), Nijmegen (`OSCN`), Parkstad (`OSCP`), Lisbon (`OSCL`), Madrid (`OSCM`), Umeå (`OSCU`), Victoria (`OSCV`), BioBío, Santiago, Pelotas (`OSCP`) and Peru (`OSCP`). Athens currently links to its LinkedIn page; verify that this is still the preferred destination. See `src/_data/oscs.js`.
+- **Events:** add current upcoming events to `src/content/events/` or confirm that the empty state is acceptable at launch (the old calendar page was broken).
+- **Image alt text:** imported post images often had empty alt text in WordPress; captions from the old figures were retained, but a quick pass over key article images is recommended.
+- **Redirects for retired pages:** `/members/` and individual OSC/auth pages intentionally have no redirects and will show the 404 page. If a softer landing is wanted for `/members/`, a redirect entry can be added to `src/_data/redirects.js`.
+
+## Licences and credits
+
+- Code: ISC (OSC-NL / Eleventy Excellent) plus MIT (Cube Boilerplate) and SIL OFL (fonts). See [LICENSE.MD](LICENSE.MD).
+- INOSC content and logos: CC BY 4.0 unless otherwise noted. All OSC logos are based on an original design by Anita Eerland. Original INOSC website design and engineering by UltraProbaat, 2021–2026.
+- Fonts: Red Hat Display and Atkinson Hyperlegible under the SIL Open Font License 1.1.
+- Third-party partner logos and images remain the property of their respective organisations.

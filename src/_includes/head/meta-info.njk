@@ -1,0 +1,95 @@
+{% set metaDescription %}
+  {%- if description -%}
+    {{- description -}}
+  {%- else -%}
+    {{- meta.siteDescription -}}
+  {%- endif -%}
+{% endset %}
+
+{% set openGraphTitle %}
+  {%- if title -%}
+    {{- title -}} | {{ meta.siteName }}
+  {%- else -%}
+    {{- meta.siteLongName -}}
+  {%- endif -%}
+{% endset %}
+{% set openGraphTitle = openGraphTitle | trim %}
+{% set isArticle = schema == 'BlogPosting' %}
+
+{% set openGraphImage %}
+  {%- if isArticle and image -%}
+    {{- meta.url -}}{{- image -}}
+  {%- else -%}
+    {{- meta.url -}}{{- meta.opengraph_default -}}
+  {%- endif -%}
+{% endset %}
+{% set openGraphImage = openGraphImage | trim %}
+
+{% set openGraphImageAlt %}
+  {%- if isArticle and image -%}
+    {{- imageAlt or openGraphTitle -}}
+  {%- else -%}
+    {{- meta.opengraph_default_alt -}}
+  {%- endif -%}
+{% endset %}
+{% set openGraphImageAlt = openGraphImageAlt | trim %}
+
+<meta name="description" content="{{ metaDescription | trim }}" />
+<meta name="theme-color" content="{{ meta.themeDark }}" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="{{ meta.themeLight }}" media="(prefers-color-scheme: light)" />
+<!-- Search Engines -->
+<meta name="robots" content="index,follow" />
+<meta name="googlebot" content="index,follow" />
+<!-- Made with Eleventy! -->
+<meta name="generator" content="{{ eleventy.generator }}" />
+<!-- Disable automatic detection and formatting of possible phone numbers -->
+<meta name="format-detection" content="telephone=no" />
+<!-- supports both dark and light color schemes, page author prefers light as default. -->
+<meta name="color-scheme" content="light dark" />
+<!-- Helps prevent duplicate content issues -->
+<link rel="canonical" href="{{ meta.url }}{{ page.url }}" />
+
+<!-- Open Graph meta -->
+<meta property="og:url" content="{{ meta.url }}{{ page.url }}" />
+<meta property="og:type" content="{% if isArticle %}article{% else %}website{% endif %}" />
+<meta property="og:title" content="{{ openGraphTitle }}" />
+<meta property="og:image" content="{{ openGraphImage }}" />
+<meta property="og:image:alt" content="{{ openGraphImageAlt }}" />
+{% if not isArticle or not image %}
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+{% endif %}
+<meta property="og:description" content="{{ metaDescription | trim }}" />
+<meta property="og:site_name" content="{{ meta.siteName }}" />
+<meta property="og:locale" content="{{ meta.locale }}" />
+{% if isArticle %}
+  <meta property="article:published_time" content="{{ page.date | toIsoString }}" />
+  {% if categories and categories.length %}
+    {% for category in categories %}
+      <meta property="article:tag" content="{{ category }}" />
+    {% endfor %}
+  {% endif %}
+{% endif %}
+
+<!-- Twitter card -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="{{ openGraphTitle }}" />
+<meta name="twitter:description" content="{{ metaDescription | trim }}" />
+<meta name="twitter:image" content="{{ openGraphImage }}" />
+<meta name="twitter:image:alt" content="{{ openGraphImageAlt }}" />
+
+<!-- Feeds -->
+{% for feedLink in meta.blog.feedLinks %}
+  <link
+    rel="alternate"
+    type="{{ feedLink.type }}"
+    title="{{ feedLink.title }}: {{ meta.siteName }}"
+    href="{{ feedLink.url }}"
+  />
+{% endfor %}
+
+<!-- Icons and manifest -->
+<link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
+<link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />

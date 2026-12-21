@@ -1,0 +1,10 @@
+{
+  "title": "Border Radius",
+  "description": "",
+  "meta": {},
+  "items": [
+    {"name": "small", "value": "0.375rem"},
+    {"name": "Medium", "value": "0.75rem"},
+    {"name": "Large", "value": "1.5rem"}
+  ]
+}

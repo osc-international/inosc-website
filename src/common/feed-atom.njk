@@ -1,0 +1,28 @@
+---
+permalink: /feed.xml
+eleventyExcludeFromCollections: true
+excludeFromSitemap: true
+---
+{%- set news = collections.news -%}
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="{{ meta.lang }}">
+  <title>{{ meta.blog.name }}</title>
+  <subtitle>{{ meta.blog.description }}</subtitle>
+  <link href="{{ permalink | htmlBaseUrl(meta.url) }}" rel="self" />
+  <link href="{{ meta.url }}/" />
+  {% if news.length %}<updated>{{ news[0].date | dateToRfc3339 }}</updated>{% endif %}
+  <id>{{ meta.url }}/</id>
+  <author>
+    <name>{{ meta.author.name }}</name>
+  </author>
+  {%- for post in news %}
+  {%- set absolutePostUrl = post.url | absoluteUrl(meta.url) %}
+  <entry>
+    <title>{{ post.data.title }}</title>
+    <link href="{{ absolutePostUrl }}" />
+    <updated>{{ post.date | dateToRfc3339 }}</updated>
+    <id>{{ absolutePostUrl }}</id>
+    <content type="html"><![CDATA[{{ post.templateContent | safe }}]]></content>
+  </entry>
+  {%- endfor %}
+</feed>

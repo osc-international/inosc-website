@@ -1,0 +1,22 @@
+---
+title: Open Science Communities Worldwide
+description: "Find local Open Science and Scholarship Communities around the world, from Europe and Africa to the Americas and the Middle East."
+layout: page.njk
+permalink: /oscww/
+pageClass: page--wide
+---
+
+INOSC brings together local Open Science &amp; Scholarship Communities (OSCs) around the world.
+Explore the network by region below. Communities with an independent website open in a new tab;
+where no external website is listed, the community name is shown without a link.
+
+{% set openRegionId = "europe" %}
+{% include "partials/osc-directory.njk" %}
+
+<div class="notice">
+  <p>
+    <strong>Missing or outdated information?</strong> Communities are independent and local
+    websites change over time. If a link needs updating, or your community is not listed yet,
+    <a href="{{ '/contact/' | url }}">let INOSC know</a>.
+  </p>
+</div>

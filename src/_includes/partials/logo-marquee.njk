@@ -1,0 +1,21 @@
+{% macro logoItems(hidden) %}
+  {% for partner in partners %}
+    <a
+      class="logo-marquee__item"
+      href="{{ partner.url }}"
+      target="_blank"
+      rel="noopener noreferrer"
+      title="{{ partner.name }}"
+      {% if hidden %}tabindex="-1" aria-hidden="true"{% endif %}
+    >
+      <img src="{{ partner.logo }}" alt="{{ partner.name }}" loading="lazy" decoding="async" />
+    </a>
+  {% endfor %}
+{% endmacro %}
+
+<div class="logo-marquee" aria-label="Organisations supporting INOSC">
+  <div class="logo-marquee__track">
+    {{ logoItems(false) }}
+    {{ logoItems(true) }}
+  </div>
+</div>

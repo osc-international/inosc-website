@@ -1,0 +1,28 @@
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": {{ title | dump | safe }},
+    "description": {{ description | dump | safe }},
+    "datePublished": "{{ page.date | toIsoString }}",
+    "dateModified": "{{ page.date | toIsoString }}",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": "{{ meta.url }}{{ page.url }}"
+    },
+    "image": ["{{ meta.url }}{{ image or meta.opengraph_default }}"],
+    "author": {
+      "@type": "Organization",
+      "name": "INOSC",
+      "url": "{{ meta.url }}/"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "INOSC",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{ meta.url }}/assets/images/inosc-logo.png"
+      }
+    }
+  }
+</script>

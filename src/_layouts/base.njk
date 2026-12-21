@@ -1,0 +1,38 @@
+{% set assetHash = helpers.random() %}
+<!doctype html>
+<html lang="{{ meta.lang }}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>{% if title %}{{ title }} | {{ meta.siteName }}{% else %}{{ meta.siteLongName }}{% endif %}</title>
+
+    <base href="{{ page.url }}" />
+
+    <!-- synchronous JS (theme preference) -->
+    {% include "head/js-inline.njk" %}
+
+    <!-- structured data -->
+    {% include "head/schema.njk" %}
+
+    <!-- CSS -->
+    {% include "head/css-inline.njk" %}
+
+    <!-- preloads -->
+    {% include "head/preloads.njk" %}
+
+    <!-- deferred JS -->
+    {% include "head/js-defer.njk" %}
+
+    <!-- meta tags, icons, Open Graph -->
+    {% include "head/meta-info.njk" %}
+  </head>
+
+  <body class="{{ layout }}">
+    {% include "partials/header.njk" %}
+
+    <main id="main">{{ content | safe }}</main>
+
+    {% include "partials/footer.njk" %}
+  </body>
+</html>

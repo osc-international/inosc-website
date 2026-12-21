@@ -1,0 +1,32 @@
+---
+permalink: /feed.json
+eleventyExcludeFromCollections: true
+excludeFromSitemap: true
+---
+{%- set news = collections.news -%}
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": {{ meta.blog.name | dump | safe }},
+  "language": "{{ meta.lang }}",
+  "home_page_url": "{{ meta.url }}/",
+  "feed_url": "{{ permalink | htmlBaseUrl(meta.url) }}",
+  "description": {{ meta.blog.description | dump | safe }},
+  "authors": [
+    {
+      "name": "{{ meta.author.name }}"
+    }
+  ],
+  "items": [
+    {%- for post in news %}
+    {%- set absolutePostUrl = post.url | absoluteUrl(meta.url) %}
+    {
+      "id": "{{ absolutePostUrl }}",
+      "url": "{{ absolutePostUrl }}",
+      "title": {{ post.data.title | dump | safe }},
+      "summary": {{ post.data.description | default("") | dump | safe }},
+      "content_html": {{ post.templateContent | dump | safe }},
+      "date_published": "{{ post.date | dateToRfc3339 }}"
+    }{% if not loop.last %},{% endif %}
+    {%- endfor %}
+  ]
+}
