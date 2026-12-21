@@ -46,6 +46,8 @@ jobs:
 
       - name: Check links and generated files
         run: npm run check
+        env:
+          PATH_PREFIX: ${{ steps.pages.outputs.base_path }}/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

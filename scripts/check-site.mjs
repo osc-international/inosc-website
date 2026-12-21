@@ -9,6 +9,15 @@ import path from 'node:path';
 
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, 'dist');
+// The deploy build prefixes root-relative URLs when hosted at a subpath.
+const PATH_PREFIX = (process.env.PATH_PREFIX || '').replace(/\/+$/, '');
+
+const stripPathPrefix = pathname => {
+  if (!PATH_PREFIX) return pathname;
+  if (pathname === PATH_PREFIX) return '/';
+  if (pathname.startsWith(`${PATH_PREFIX}/`)) return pathname.slice(PATH_PREFIX.length);
+  return pathname;
+};
 
 async function walk(dir) {
   const out = [];
@@ -40,7 +49,7 @@ const toUrlPath = (pageUrl, rawRef) => {
   const ref = rawRef.split('#')[0].split('?')[0];
   if (!ref) return null;
   try {
-    return decodeURIComponent(new URL(ref, `https://example.test${pageUrl}`).pathname);
+    return new URL(ref, `https://example.test${pageUrl}`).pathname;
   } catch {
     return null;
   }
@@ -51,10 +60,16 @@ const resolveLocal = async (pageUrl, ref) => {
   if (/^(https?:|mailto:|tel:|data:|javascript:|\/\/)/i.test(ref)) return true;
   if (ref.startsWith('#')) return true;
 
-  const pathname = toUrlPath(pageUrl, ref);
-  if (pathname === null) return false;
+  const rawPathname = toUrlPath(pageUrl, ref);
+  if (rawPathname === null) return false;
 
-  const encodedVariants = new Set([pathname, encodeURI(pathname), decodeURIComponent(pathname)]);
+  const unprefixedPathname = stripPathPrefix(rawPathname);
+  const encodedVariants = new Set([unprefixedPathname, encodeURI(unprefixedPathname)]);
+  try {
+    encodedVariants.add(decodeURIComponent(unprefixedPathname));
+  } catch {
+    // keep the encoded pathname if it is not valid percent-encoding
+  }
   for (const variant of encodedVariants) {
     const relative = variant.replace(/^\/+/, '');
     const candidates = [path.join(DIST, relative)];
@@ -136,7 +151,7 @@ for (const match of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
     // keep the encoded pathname if it is not valid percent-encoding
   }
   const candidates = [];
-  for (const variant of new Set([rawPathname, decodedPathname])) {
+  for (const variant of new Set([rawPathname, decodedPathname].map(stripPathPrefix))) {
     const target = path.join(DIST, variant.replace(/^\/+/, ''));
     candidates.push(target, path.join(target, 'index.html'));
   }
