@@ -18,15 +18,32 @@
             <ul class="osc-list" role="list">
               {% for osc in group.communities %}
                 <li class="osc-item{% if not osc.url %} osc-item--unlinked{% endif %}">
-                  <span class="osc-item__text">
-                    {% if osc.url %}
-                      <a href="{{ osc.url }}" target="_blank" rel="noopener noreferrer">{{ osc.name }}</a>
-                    {% else %}
-                      <span>{{ osc.name }}</span>
+                  {% if osc.url %}
+                    <a class="osc-item__body no-indicator" href="{{ osc.url }}" target="_blank" rel="noopener noreferrer">
+                  {% else %}
+                    <div class="osc-item__body">
+                  {% endif %}
+                    {% if osc.logo %}
+                      <span class="osc-item__logo">
+                        <img
+                          src="{{ osc.logo | url }}"
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          eleventy:ignore
+                        >
+                      </span>
                     {% endif %}
-                    {% if osc.short %}<span class="osc-item__short">({{ osc.short }})</span>{% endif %}
-                    {% if not osc.url %}<span class="visually-hidden"> – external website not listed</span>{% endif %}
-                  </span>
+                    <span class="osc-item__text">
+                      <span class="osc-item__name">{{ osc.name }}</span>
+                      {% if osc.short %}<span class="osc-item__short">({{ osc.short }})</span>{% endif %}
+                      {% if not osc.url %}<span class="visually-hidden"> – external website not listed</span>{% endif %}
+                    </span>
+                  {% if osc.url %}
+                    </a>
+                  {% else %}
+                    </div>
+                  {% endif %}
                 </li>
               {% endfor %}
             </ul>

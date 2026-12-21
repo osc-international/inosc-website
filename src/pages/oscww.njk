@@ -7,9 +7,24 @@ pageClass: page--wide
 ---
 
 INOSC brings together local Open Science &amp; Scholarship Communities (OSCs) around the world.
-Explore the network by region below. Communities with an independent website open in a new tab;
-where no external website is listed, the community name is shown without a link.
+Explore the network on the map, then browse the full directory by region below. Communities with an
+independent website open in a new tab; where no external website is listed, the community name is
+shown without a link.
 
+<section class="osc-map-section" aria-labelledby="osc-map-title">
+  <div class="flow">
+    <p class="eyebrow">World map</p>
+    <h2 id="osc-map-title">Find an OSC on the map</h2>
+    <p>
+      Select a marker to see community details. Numbered bubbles group nearby communities — select one to zoom in,
+      or hover over a tight group to spread out its communities. Hover or focus a marker or bubble to see which
+      communities it contains.
+    </p>
+  </div>
+  {% include "partials/osc-map.njk" %}
+</section>
+
+<h2>Browse the directory by region</h2>
 {% set openRegionId = "europe" %}
 {% include "partials/osc-directory.njk" %}
 

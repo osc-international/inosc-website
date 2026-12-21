@@ -1,0 +1,100 @@
+<div class="osc-map" data-osc-map>
+  <ul class="osc-map__legend require-js" role="list" aria-label="Map legend">
+    <li>
+      <span class="osc-map__key osc-map__key--city" aria-hidden="true"></span>
+      City location
+    </li>
+    <li>
+      <span class="osc-map__key osc-map__key--approximate" aria-hidden="true"></span>
+      Approximate regional or country-wide location
+    </li>
+    <li>
+      <span class="osc-map__key osc-map__key--cluster" aria-hidden="true">3</span>
+      Grouped communities — select to zoom in; hover or select tight groups to spread them out
+    </li>
+  </ul>
+
+  <div class="osc-map__frame">
+    <div
+      class="osc-map__canvas"
+      data-osc-map-canvas
+      role="group"
+      aria-label="World map of Open Science Communities"
+      aria-describedby="osc-map-instructions"
+    >
+      <div class="osc-map__plane" data-osc-map-plane>
+        <div class="osc-map__land" aria-hidden="true"></div>
+        <div class="osc-map__markers" data-osc-map-markers hidden>
+          {% for region in oscs %}
+            {% for osc in region.mapPoints %}
+              <button
+                type="button"
+                class="osc-map__marker{% if osc.location.approximate %} osc-map__marker--approximate{% endif %}"
+                style="--osc-x: {{ osc.x }}%; --osc-y: {{ osc.y }}%;"
+                data-osc-map-marker
+                data-id="{{ osc.id }}"
+                data-x="{{ osc.x }}"
+                data-y="{{ osc.y }}"
+                data-name="{{ osc.name }}"
+                data-short="{{ osc.short }}"
+                data-url="{{ osc.url or '' }}"
+                data-place="{{ osc.location.label }}"
+                data-approximate="{{ 'true' if osc.location.approximate else 'false' }}"
+                data-country="{{ osc.country }}"
+                data-region="{{ osc.regionName }}"
+                aria-label="{{ osc.name }}{% if osc.short %}, {{ osc.short }}{% endif %}, {{ osc.location.label }}{% if osc.location.approximate %} (approximate location){% endif %}"
+              ><span class="osc-map__dot" aria-hidden="true"></span></button>
+            {% endfor %}
+          {% endfor %}
+        </div>
+        <div class="osc-map__clusters" data-osc-map-clusters hidden></div>
+      </div>
+    </div>
+    <div class="osc-map__controls" data-osc-map-controls hidden>
+      <button type="button" class="osc-map__control" data-osc-map-zoom-in aria-label="Zoom in">+</button>
+      <button type="button" class="osc-map__control" data-osc-map-zoom-out aria-label="Zoom out">−</button>
+      <button type="button" class="osc-map__control osc-map__control--reset" data-osc-map-reset>Reset</button>
+    </div>
+    <div class="osc-map__tooltip" data-osc-map-tooltip aria-hidden="true" hidden></div>
+    <p class="osc-map__instructions require-js" id="osc-map-instructions">
+      Double-click the map to zoom in at that point. Drag or pinch to pan and zoom. With a keyboard, focus the map
+      and use the arrow keys to pan, <kbd>+</kbd> and <kbd>−</kbd> to zoom, or <kbd>0</kbd> to reset.
+    </p>
+  </div>
+
+  <div
+    class="osc-map__details require-js"
+    id="osc-map-details"
+    data-osc-map-details
+    aria-live="polite"
+    aria-atomic="true"
+  >
+    <p class="osc-map__hint" data-osc-map-hint>
+      Select a marker to see community details. Numbered bubbles zoom in, or fan out their communities on hover when
+      they cannot split further.
+    </p>
+    <div class="osc-map__card" data-osc-map-card hidden>
+      <div class="osc-map__card-body">
+        <p class="osc-map__card-kicker" data-osc-map-card-kicker></p>
+        <p class="osc-map__card-title" data-osc-map-card-title></p>
+        <p class="osc-map__card-meta" data-osc-map-card-meta></p>
+        <p class="osc-map__card-note" data-osc-map-card-note></p>
+      </div>
+      <button type="button" class="osc-map__card-close" data-osc-map-card-close>Close</button>
+    </div>
+  </div>
+
+  <p class="osc-map__note">
+    Markers show approximate city or country locations, not exact addresses. Country- and region-wide communities are
+    plotted at a representative position. Map outline: Natural Earth (public domain).
+  </p>
+
+  <noscript>
+    <p class="osc-map__noscript">
+      The interactive map needs JavaScript. Browse every community in the
+      <a href="{{ '/oscww/' | url }}">OSC Worldwide directory</a>.
+    </p>
+  </noscript>
+
+  <script type="module" src="/assets/scripts/components/osc-map.js"></script>
+</div>

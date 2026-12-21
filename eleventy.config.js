@@ -91,6 +91,8 @@ export default async function (eleventyConfig) {
   // -- same path
   eleventyConfig.addPassthroughCopy('src/assets/fonts/');
   eleventyConfig.addPassthroughCopy('src/assets/images/template');
+  // Mixed SVG/PNG community logos are served as supplied (no rasterising of SVGs).
+  eleventyConfig.addPassthroughCopy('src/assets/images/osc-logos');
 
   eleventyConfig.addPassthroughCopy({
     // -- favicons and manifest icons to the site root
