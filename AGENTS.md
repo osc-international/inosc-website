@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Static Eleventy 3 site for INOSC. No backend, database, or test suite. `readme.md` documents content conventions, migration decisions, and launch caveats; this file covers what to know before changing code.
+Static Eleventy 3 site for INOSC. No backend, database, or test suite. `README.md` documents content conventions, migration decisions, and launch caveats; this file covers what to know before changing code.
 
 ## Commands
 
