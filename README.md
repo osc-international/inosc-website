@@ -14,7 +14,7 @@ It is built with [Eleventy (11ty)](https://www.11ty.dev/) and adapted from the s
 
 ## Local development
 
-Requirements: Node.js 20 or newer (tested on Node 22) and npm.
+Requirements: Node.js 22 or newer (CI uses Node 22) and npm.
 
 ```bash
 PUPPETEER_SKIP_DOWNLOAD=true npm ci
