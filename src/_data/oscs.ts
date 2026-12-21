@@ -24,6 +24,7 @@ export interface OscLocation {
 
 export interface OscCommunity {
   name: string;
+  logo: string;
   short: string;
   flag: string;
   url: string | null;
@@ -71,6 +72,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Egypt',
+            logo: '/assets/images/osc-logos/open-science-community-egypt.png',
             short: 'OSCE',
             flag: '🇪🇬',
             url: null,
@@ -84,6 +86,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Ghana',
+            logo: '/assets/images/osc-logos/open-science-community-ghana.png',
             short: 'OSCG',
             flag: '🇬🇭',
             url: null,
@@ -97,6 +100,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Nigeria',
+            logo: '/assets/images/osc-logos/open-science-community-nigeria.png',
             short: 'OSCN',
             flag: '🇳🇬',
             url: 'https://www.oscnigeria.org/',
@@ -123,6 +127,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Estonia',
+            logo: '/assets/images/osc-logos/open-science-community-estonia.png',
             short: 'OSCE',
             flag: '🇪🇪',
             url: null,
@@ -142,6 +147,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Turku',
+            logo: '/assets/images/osc-logos/open-science-community-turku.png',
             short: 'OSCT',
             flag: '🇫🇮',
             url: 'https://sites.utu.fi/osct/',
@@ -160,6 +166,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Hannover',
+            logo: '/assets/images/osc-logos/open-science-community-hannover.png',
             short: 'OSCH',
             flag: '🇩🇪',
             url: 'https://events.tib.eu/opensciencehannover',
@@ -172,6 +179,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Kiel',
+            logo: '/assets/images/osc-logos/open-science-community-kiel.png',
             short: 'OSCK',
             flag: '🇩🇪',
             url: 'https://en.openscience-kiel.de/',
@@ -190,6 +198,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Scholarship Community Sheffield',
+            logo: '/assets/images/osc-logos/open-scholarship-community-sheffield.png',
             short: 'OSCS',
             flag: '🇬🇧',
             url: null,
@@ -202,6 +211,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Scholarship Community Sussex',
+            logo: '/assets/images/osc-logos/open-scholarship-community-sussex.png',
             short: 'OSCS',
             flag: '🇬🇧',
             url: null,
@@ -221,6 +231,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Athens',
+            logo: '/assets/images/osc-logos/open-science-community-athens.png',
             short: 'OSCA',
             flag: '🇬🇷',
             url: 'https://www.linkedin.com/company/osc-athens',
@@ -239,6 +250,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Scholarship Community Galway',
+            logo: '/assets/images/osc-logos/open-scholarship-community-galway.png',
             short: 'OSCG',
             flag: '🇮🇪',
             url: null,
@@ -257,6 +269,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Torino',
+            logo: '/assets/images/osc-logos/open-science-community-torino.png',
             short: 'OSCT',
             flag: '🇮🇹',
             url: 'https://osc.to/',
@@ -275,6 +288,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community the Netherlands',
+            logo: '/assets/images/osc-logos/open-science-community-the-netherlands.png',
             short: 'OSC-NL Network',
             flag: '🇳🇱',
             url: 'https://osc-nl.com/',
@@ -288,6 +302,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Amsterdam',
+            logo: '/assets/images/osc-logos/open-science-community-amsterdam.svg',
             short: 'OSCA',
             flag: '🇳🇱',
             url: 'https://osc-amsterdam.codeberg.page/',
@@ -300,6 +315,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Delft',
+            logo: '/assets/images/osc-logos/open-science-community-delft.svg',
             short: 'OSCD',
             flag: '🇳🇱',
             url: 'https://www.tudelft.nl/en/open-science/community',
@@ -312,6 +328,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Eindhoven',
+            logo: '/assets/images/osc-logos/open-science-community-eindhoven.svg',
             short: 'OSC/e',
             flag: '🇳🇱',
             url: 'https://osceindhoven.nl/',
@@ -324,6 +341,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Groningen',
+            logo: '/assets/images/osc-logos/open-science-community-groningen.svg',
             short: 'OSCG',
             flag: '🇳🇱',
             url: 'https://openscience-groningen.nl/',
@@ -336,6 +354,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Leiden',
+            logo: '/assets/images/osc-logos/open-science-community-leiden.svg',
             short: 'OSCL',
             flag: '🇳🇱',
             url: 'https://www.universiteitleiden.nl/en/open-science-community-leiden',
@@ -348,6 +367,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Maastricht',
+            logo: '/assets/images/osc-logos/open-science-community-maastricht.svg',
             short: 'OSCM',
             flag: '🇳🇱',
             url: 'https://www.openscience-maastricht.nl/',
@@ -360,6 +380,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Nijmegen',
+            logo: '/assets/images/osc-logos/open-science-community-nijmegen.svg',
             short: 'OSCN',
             flag: '🇳🇱',
             url: null,
@@ -372,6 +393,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Parkstad',
+            logo: '/assets/images/osc-logos/open-science-community-parkstad.svg',
             short: 'OSCP',
             flag: '🇳🇱',
             url: null,
@@ -385,6 +407,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Rotterdam',
+            logo: '/assets/images/osc-logos/open-science-community-rotterdam.svg',
             short: 'OSCR',
             flag: '🇳🇱',
             url: 'https://osc-rotterdam.org/',
@@ -397,6 +420,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Tilburg',
+            logo: '/assets/images/osc-logos/open-science-community-tilburg.svg',
             short: 'OSCT',
             flag: '🇳🇱',
             url: 'https://www.tilburguniversity.edu/research/open-science-community',
@@ -409,6 +433,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Twente',
+            logo: '/assets/images/osc-logos/open-science-community-twente.svg',
             short: 'OSCT',
             flag: '🇳🇱',
             url: 'https://www.openscience-twente.com/',
@@ -422,6 +447,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Utrecht',
+            logo: '/assets/images/osc-logos/open-science-community-utrecht.svg',
             short: 'OSCU',
             flag: '🇳🇱',
             url: 'https://openscience-utrecht.com/',
@@ -434,6 +460,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Wageningen',
+            logo: '/assets/images/osc-logos/open-science-community-wageningen.svg',
             short: 'OSCW',
             flag: '🇳🇱',
             url: 'https://openscience-wageningen.nl/',
@@ -452,6 +479,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Lisbon',
+            logo: '/assets/images/osc-logos/open-science-community-lisbon.png',
             short: 'OSCL',
             flag: '🇵🇹',
             url: null,
@@ -470,6 +498,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Serbia',
+            logo: '/assets/images/osc-logos/open-science-community-serbia.png',
             short: 'OSCS',
             flag: '🇷🇸',
             url: 'https://oscs.open.ac.rs/index.php/clanstvo',
@@ -489,6 +518,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Madrid',
+            logo: '/assets/images/osc-logos/open-science-community-madrid.png',
             short: 'OSCM',
             flag: '🇪🇸',
             url: null,
@@ -507,6 +537,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Sweden',
+            logo: '/assets/images/osc-logos/open-science-community-sweden.png',
             short: 'OSCS',
             flag: '🇸🇪',
             url: 'https://opensciencesweden.org/',
@@ -520,6 +551,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Umeå',
+            logo: '/assets/images/osc-logos/open-science-community-umea.png',
             short: 'OSCU',
             flag: '🇸🇪',
             url: null,
@@ -532,6 +564,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Uppsala',
+            logo: '/assets/images/osc-logos/open-science-community-uppsala.png',
             short: 'OSCU',
             flag: '🇸🇪',
             url: 'https://open-science-community-uppsala.github.io/open_science_community_uppsala/',
@@ -556,6 +589,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Iraq',
+            logo: '/assets/images/osc-logos/open-science-community-iraq.png',
             short: 'OSCI',
             flag: '🇮🇶',
             url: 'https://www.osc-iraq.com/',
@@ -569,6 +603,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Saudi Arabia',
+            logo: '/assets/images/osc-logos/open-science-community-saudi-arabia.png',
             short: 'OSCSA',
             flag: '🇸🇦',
             url: 'https://osc-ksa.com/',
@@ -595,6 +630,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Victoria',
+            logo: '/assets/images/osc-logos/open-science-community-victoria.png',
             short: 'OSCV',
             flag: '🇨🇦',
             url: null,
@@ -620,6 +656,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Pelotas',
+            logo: '/assets/images/osc-logos/open-science-community-pelotas.png',
             short: 'OSCP',
             flag: '🇧🇷',
             url: null,
@@ -638,6 +675,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community BioBío',
+            logo: '/assets/images/osc-logos/open-science-community-biobio.png',
             short: '',
             flag: '🇨🇱',
             url: null,
@@ -651,6 +689,7 @@ const regions: OscRegion[] = [
           },
           {
             name: 'Open Science Community Santiago',
+            logo: '/assets/images/osc-logos/open-science-community-santiago.png',
             short: '',
             flag: '🇨🇱',
             url: null,
@@ -669,6 +708,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Peru',
+            logo: '/assets/images/osc-logos/open-science-community-peru.png',
             short: 'OSCP',
             flag: '🇵🇪',
             url: null,
@@ -695,6 +735,7 @@ const regions: OscRegion[] = [
         communities: [
           {
             name: 'Open Science Community Rochester',
+            logo: '/assets/images/osc-logos/open-science-community-rochester.png',
             short: 'OSCR',
             flag: '🇺🇸',
             url: 'https://opensci.lib.rochester.edu/',
