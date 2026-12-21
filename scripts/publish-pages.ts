@@ -1,24 +1,23 @@
 #!/usr/bin/env node
 /**
- * Publishes build output to the GitHub Pages branch (`gh-pages`).
+ * Publishes production build output to the root of the GitHub Pages branch
+ * (`gh-pages`).
  *
  * Layout on the branch:
  *   /                      production site (published from main)
- *   /pr-preview/pr-<n>/    preview for pull request <n>
+ *   /pr-preview/pr-<n>/    previews managed by rossjrw/pr-preview-action
  *
- * Each publish writes a fresh single-commit snapshot (no parent) and force-
- * pushes it with a lease. This keeps preview assets out of the branch history
- * and keeps the repository small. Callers must serialize writes (the workflows
- * share a concurrency group); the lease check plus retry protects against
- * anything that slips through.
- *
- * Modes:
- *   production              replace root files, preserve pr-preview/
- *   preview --pr <n>        replace pr-preview/pr-<n>/
- *   remove-preview --pr <n> delete pr-preview/pr-<n>/
+ * Each production publish writes a fresh single-commit snapshot (no parent)
+ * and force-pushes it with a lease, preserving pr-preview/. This keeps
+ * production assets out of branch history and keeps the repository small.
+ * Preview deploy and cleanup commits are normal commits; the next production
+ * publish folds the current preview tree into its snapshot. Callers must
+ * serialize writes (the workflows share the `gh-pages-publish` concurrency
+ * group); the lease check plus retry protects against anything that slips
+ * through.
  *
  * Environment:
- *   PAGES_CNAME   custom domain to write to CNAME in production mode (optional)
+ *   PAGES_CNAME   custom domain to write to CNAME (optional)
  *   REVISION      source commit label included in the commit message (optional)
  *   PAGES_BRANCH  publishing branch (default: gh-pages)
  */
@@ -31,11 +30,7 @@ const PAGES_BRANCH = process.env.PAGES_BRANCH || 'gh-pages';
 const PREVIEW_DIR = 'pr-preview';
 const MAX_ATTEMPTS = 4;
 
-type PublishMode = 'production' | 'preview' | 'remove-preview';
-
 interface PublishOptions {
-  mode: PublishMode;
-  pr: string | null;
   source: string;
 }
 
@@ -46,24 +41,12 @@ interface GitOptions {
 }
 
 function parseArgs(argv: string[]): PublishOptions {
-  const [mode, ...rest] = argv;
-  if (mode !== 'production' && mode !== 'preview' && mode !== 'remove-preview') {
-    throw new Error('Usage: publish-pages.ts <production|preview|remove-preview> [--pr N] [--source DIR]');
-  }
-
-  let pr: string | null = null;
   let source = 'dist';
-  for (let i = 0; i < rest.length; i++) {
-    if (rest[i] === '--pr') pr = rest[++i];
-    else if (rest[i] === '--source') source = rest[++i];
-    else throw new Error(`Unknown argument: ${rest[i]}`);
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--source') source = argv[++i];
+    else throw new Error(`Unknown argument: ${argv[i]}\nUsage: publish-pages.ts [--source DIR]`);
   }
-
-  if (mode !== 'production') {
-    if (!/^[1-9]\d*$/.test(pr || '')) throw new Error('--pr must be a positive pull request number');
-  }
-
-  return {mode, pr, source: path.resolve(source)};
+  return {source: path.resolve(source)};
 }
 
 function git(args: string[], options: GitOptions = {}): string {
@@ -147,49 +130,26 @@ function validateCname(): string {
   return cname;
 }
 
-async function applyMode(worktree: string, {mode, pr, source}: PublishOptions): Promise<void> {
-  if (mode === 'production') {
-    const sourceEntries = await readdir(source);
-    if (sourceEntries.includes(PREVIEW_DIR)) {
-      throw new Error(`Build output must not contain a top-level ${PREVIEW_DIR}/ directory`);
-    }
-
-    await clearRoot(worktree, new Set([PREVIEW_DIR]));
-    await copyTree(source, worktree);
-
-    const cname = validateCname();
-    const cnameFile = path.join(worktree, 'CNAME');
-    if (cname) await writeFile(cnameFile, `${cname}\n`);
-    else await rm(cnameFile, {force: true});
-
-    await writeFile(path.join(worktree, '.nojekyll'), '');
-    return;
+async function applyProduction(worktree: string, source: string): Promise<void> {
+  const sourceEntries = await readdir(source);
+  if (sourceEntries.includes(PREVIEW_DIR)) {
+    throw new Error(`Build output must not contain a top-level ${PREVIEW_DIR}/ directory`);
   }
 
-  const previewRoot = path.join(worktree, PREVIEW_DIR);
-  const target = path.join(previewRoot, `pr-${pr}`);
+  await clearRoot(worktree, new Set([PREVIEW_DIR]));
+  await copyTree(source, worktree);
 
-  if (mode === 'preview') {
-    await rm(target, {recursive: true, force: true});
-    await copyTree(source, target);
-    await writeFile(path.join(worktree, '.nojekyll'), '');
-    return;
-  }
+  const cname = validateCname();
+  const cnameFile = path.join(worktree, 'CNAME');
+  if (cname) await writeFile(cnameFile, `${cname}\n`);
+  else await rm(cnameFile, {force: true});
 
-  await rm(target, {recursive: true, force: true});
-  try {
-    if ((await readdir(previewRoot)).length === 0) await rm(previewRoot, {recursive: true, force: true});
-  } catch {
-    // No preview directory left; nothing to do.
-  }
+  await writeFile(path.join(worktree, '.nojekyll'), '');
 }
 
-function commitMessage({mode, pr}: Pick<PublishOptions, 'mode' | 'pr'>): string {
+function commitMessage(): string {
   const revision = (process.env.REVISION || '').trim().slice(0, 7);
-  const suffix = revision ? ` (${revision})` : '';
-  if (mode === 'production') return `Deploy production${suffix}`;
-  if (mode === 'preview') return `Deploy PR #${pr} preview${suffix}`;
-  return `Remove PR #${pr} preview`;
+  return `Deploy production${revision ? ` (${revision})` : ''}`;
 }
 
 function commitAndPush(worktree: string, baseSha: string | null, message: string): boolean {
@@ -227,10 +187,8 @@ function commitAndPush(worktree: string, baseSha: string | null, message: string
   return true;
 }
 
-async function publishOnce({mode, pr, source}: PublishOptions): Promise<{changed: boolean; removedMissing: boolean}> {
+async function publishOnce({source}: PublishOptions): Promise<{changed: boolean}> {
   const remoteSha = getRemoteBranchSha();
-  if (!remoteSha && mode === 'remove-preview') return {changed: false, removedMissing: true};
-
   const baseSha = remoteSha ? fetchRemoteBranch() : null;
 
   const parent = await mkdtemp(path.join(os.tmpdir(), 'inosc-pages-'));
@@ -241,9 +199,9 @@ async function publishOnce({mode, pr, source}: PublishOptions): Promise<{changed
     await addWorktree(worktree, baseSha);
     added = true;
 
-    await applyMode(worktree, {mode, pr, source});
-    const changed = commitAndPush(worktree, baseSha, commitMessage({mode, pr}));
-    return {changed, removedMissing: mode === 'remove-preview' && !baseSha};
+    await applyProduction(worktree, source);
+    const changed = commitAndPush(worktree, baseSha, commitMessage());
+    return {changed};
   } finally {
     if (added) await removeWorktree(worktree);
     await rm(parent, {recursive: true, force: true});
@@ -252,21 +210,16 @@ async function publishOnce({mode, pr, source}: PublishOptions): Promise<{changed
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
-
-  if (options.mode !== 'remove-preview') {
-    const stat = await lstat(options.source).catch(() => null);
-    if (!stat?.isDirectory()) throw new Error(`Build output not found: ${options.source}`);
-  }
+  const stat = await lstat(options.source).catch(() => null);
+  if (!stat?.isDirectory()) throw new Error(`Build output not found: ${options.source}`);
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
       const result = await publishOnce(options);
-      if (result.removedMissing) {
-        console.log(`${PAGES_BRANCH} does not exist yet; nothing to remove.`);
-      } else if (!result.changed) {
+      if (!result.changed) {
         console.log(`No changes for ${PAGES_BRANCH}.`);
       } else {
-        console.log(`Published ${options.mode}${options.pr ? ` for PR #${options.pr}` : ''} to ${PAGES_BRANCH}.`);
+        console.log(`Published production to ${PAGES_BRANCH}.`);
       }
       return;
     } catch (error) {
