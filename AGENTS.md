@@ -4,7 +4,7 @@ Static Eleventy 3 site for INOSC. No backend, database, or test suite. `README.m
 
 ## Commands
 
-- Install: `PUPPETEER_SKIP_DOWNLOAD=true npm ci` (Node >= 20; npm only, `package-lock.json` is committed; CI uses Node 22).
+- Install: `PUPPETEER_SKIP_DOWNLOAD=true npm ci` (Node >= 22; npm only, `package-lock.json` is committed; CI uses Node 22).
 - Dev server: `npm start` → `http://localhost:8080` (rebuilds CSS/JS and includes drafts).
 - Verify changes: `npm run build && npm run check`. `check` inspects the existing `dist/` only and does not build. There is no lint or typecheck script.
 - Accessibility: `npm run test:a11y` (builds with `ELEVENTY_ENV=test`, starts its own server on port 8080, runs `pa11y-ci`; needs a Chrome install and a free port 8080).
